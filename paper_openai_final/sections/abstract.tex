@@ -1,0 +1,35 @@
+\section*{Abstract}
+\begin{sloppypar}
+
+Sentiment classification remains challenging in cross-domain settings where
+models trained on one dataset often degrade when applied to others.
+While transformer models achieve competitive in-domain performance, they face
+practical obstacles: (1) computational cost during inference, and (2) limited
+transparency in deployment settings.
+
+We propose a hybrid framework that combines lexicon-guided attention with
+confidence-based routing to address both challenges. The framework integrates
+a learned lexical prior matrix into transformer attention layers, enabling
+the model to leverage domain-specific sentiment knowledge. For instances where
+the model's confidence is low, decisions fall back to a calibrated rule-based
+system, enabling interpretable predictions while keeping the design
+deployment-oriented.
+
+We evaluate the framework across four sentiment datasets (IMDb, Airline,
+Stock, and Twitter) and show that:
+(1) lexicon-guided attention provides competitive in-domain results with
+consistent performance across datasets;
+(2) confidence-based routing reduces latency and memory relative to
+transformer-only paths, with exact gains depending on dataset and execution path;
+(3) the hybrid approach shows reasonable stability under text perturbations
+(typos, negation handling, quantization).
+
+The main contribution is demonstrating that structured knowledge integration
+with selective routing provides deployment-oriented options for sentiment
+analysis, balancing accuracy, efficiency, and interpretability trade-offs.
+
+\begin{IEEEkeywords}
+Sentiment Analysis, Cross-Domain Transfer, Knowledge Guided Attention,
+Efficient Inference, Neural Symbolic Learning
+\end{IEEEkeywords}
+\end{sloppypar}

@@ -1,0 +1,26 @@
+Reproducibility and Validation Report
+====================================
+
+Validated artifacts:
+- final_results.json matches low_resource_summary.csv exactly
+- final_results.json matches paper_tables.tex exactly for the core in-domain rows
+- split generation is deterministic, stratified, and seed-controlled
+
+Known limitations:
+- No prediction-level y_true/y_pred/logits caches were found anywhere in the workspace or D:\hf_runs
+- Bootstrap intervals therefore remain approximate seed-run summaries, not per-example bootstraps
+- Some transformer side outputs are stale and should not be cited as canonical evidence
+
+Split summary:
+- IMDb: total=1000 train=700 val=150 test=150 labels={1: 500, 0: 500}
+- Airline: total=1000 train=700 val=150 test=150 labels={0: 333, 2: 333, 1: 334}
+- Stock: total=1000 train=700 val=150 test=150 labels={1: 500, 0: 500}
+- Twitter: total=1000 train=700 val=150 test=150 labels={0: 500, 1: 500}
+
+Reviewer risk:
+- CRITICAL: No per-example prediction exports, so independent metric recomputation is not yet possible
+- MAJOR: Zero-width bootstrap intervals for several aggregate metrics
+- MAJOR: Stale transformer artifacts remain outside the canonical package
+- MINOR: Canonical low-resource tables themselves are internally consistent
+
+Recommendation: cite the work as a deployment-oriented low-resource benchmark, not as a statistically exhaustive reproducibility package.

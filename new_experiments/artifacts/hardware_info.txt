@@ -1,0 +1,7 @@
+python_executable=E:\yolo\yolov9_gpu\python.exe
+project_root=E:\S A
+gpu_name=NVIDIA GeForce RTX 3050 Laptop GPU
+gpu_vram_gb=4.0
+cuda_version=12.1
+torch_version=2.5.1
+device_capability=8.6

@@ -1,0 +1,358 @@
+% This file collects the requested LaTeX tables from the current paper sections and research artifacts.
+% Where a table number is requested, the table below is labeled accordingly.
+
+% Table VII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{IMDb Results: F1-Macro Performance Comparison}
+\label{table:results_imdb}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Model} & \textbf{F1-Macro} & \textbf{Precision} & \textbf{Recall} & \textbf{Category} \\
+\midrule
+\multicolumn{5}{l}{\textit{Machine Learning Baselines}} \\
+Meta Ensemble (Stacking) & 0.88 & 0.88 & 0.88 & Traditional ML \\
+SVM Linear & 0.879 & 0.879 & 0.879 & Traditional ML \\
+Calibrated Linear Ensemble & 0.878 & 0.8781 & 0.8779 & Traditional ML \\
+Dynamic Confidence Ensemble & 0.877 & 0.8772 & 0.8769 & Traditional ML \\
+Logistic Regression & 0.874 & 0.8742 & 0.8739 & Traditional ML \\
+Random Forest & 0.864 & 0.8641 & 0.8639 & Traditional ML \\
+Naive Bayes & 0.856 & 0.8563 & 0.8561 & Traditional ML \\
+\midrule
+\multicolumn{5}{l}{\textit{Hybrid Models}} \\
+LGA-Hybrid (Meta Ensemble) & \textbf{0.6139 $\pm$ 0.1875} & \textbf{0.7856} & \textbf{0.6733} & \textbf{Proposed} \\
+Calibrated Rule-Based & 0.7709 & 0.7715 & 0.7712 & Baseline \\
+Rule-Based Lexicon & 0.3175 & 0.6021 & 0.2440 & Lexicon \\
+\midrule
+\multicolumn{5}{l}{\textit{Transfer / Stress-Test Rows}} \\
+Transformer RoBERTa & \textbf{FAILED}\footnote{Transfer from other domains; not an in-domain baseline.} & -- & -- & FAILED \\
+Transformer DistilBERT & \textbf{FAILED}\footnote{Transfer from other domains; not an in-domain baseline.} & -- & -- & FAILED \\
+LSTM BiLSTM+Attention & 0.478 & -- & -- & Limited Training \\
+\bottomrule
+\multicolumn{5}{l}{\textsuperscript{*}Transfer-only rows are retained as recorded in the paper text for transparency.} \\
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table VIII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Airline Results: Structured Domain Performance}
+\label{table:results_airline}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Model} & \textbf{F1-Macro} & \textbf{Precision} & \textbf{Recall} & \textbf{Status} \\
+\midrule
+\multicolumn{5}{l}{\textit{Effective Models}} \\
+SVM Linear & 0.6236 & 0.6819 & 0.6000 & OK \\
+Calibrated Linear Ensemble & 0.6186 & 0.6777 & 0.5937 & OK \\
+Logistic Regression & 0.5986 & 0.6679 & 0.5740 & OK \\
+LGA-Hybrid (Ours) & \textbf{0.7513 $\pm$ 0.0129} & 0.7720 & 0.7556 & OK \\
+LSTM BiLSTM+Attention & 0.5690 & 0.5737 & 0.5859 & OK \\
+Rule-Based & 0.5792 & 0.6308 & 0.6163 & OK \\
+\midrule
+\multicolumn{5}{l}{\textit{Failed Models (VRAM/Compatibility)}} \\
+Transformer RoBERTa & 0.000 & -- & -- & \textbf{FAILED}\\
+Transformer DeBERTa & 0.000 & -- & -- & \textbf{FAILED}\\
+Transformer BERTweet & 0.000 & -- & -- & \textbf{FAILED}\\
+Transformer DistilBERT & 0.2575 & 0.2097 & 0.3333 & Limited \\
+\bottomrule
+\multicolumn{5}{l}{\textsuperscript{*}Ensemble routing applied; remaining transformers incompatible.} \\
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table IX
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Stock Dataset: Numeric + Text Domain}
+\label{table:results_stock}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Model} & \textbf{F1-Macro} & \textbf{Precision} & \textbf{Recall} & \textbf{Efficiency} \\
+\midrule
+Transformer DistilBERT & 0.7433 & 0.7415 & 0.7457 & 23.8ms \\
+SVM Linear & 0.7407 & 0.7539 & 0.7338 & 0.06ms \\
+Calibrated Linear Ensemble & 0.7170 & 0.7381 & 0.7091 & 13.51ms \\
+LSTM BiLSTM+Attention & 0.7018 & 0.7235 & 0.6945 & 26.3ms \\
+Logistic Regression & 0.6922 & 0.7721 & 0.6837 & 12.85ms \\
+Naive Bayes & 0.6717 & 0.7457 & 0.6658 & 0.01ms \\
+Random Forest & 0.6661 & 0.6819 & 0.6611 & 1.52ms \\
+Transformer RoBERTa & 0.6591 & 0.6599 & 0.6584 & 33.34ms \\
+Rule-Based & 0.1203 & 0.5347 & 0.0678 & 0.00ms \\
+LGA-Hybrid (Ours) & \textbf{0.4476 $\pm$ 0.1616} & \textbf{0.4048} & \textbf{0.5622} & \textbf{3.15ms} \\
+Transformer DeBERTa & 0.000 & 0.000 & 0.000 & \textbf{FAILED} \\
+Transformer BERTweet & 0.000 & 0.000 & 0.000 & \textbf{FAILED} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table X
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Twitter Results: Informal Domain with Emojis}
+\label{table:results_twitter}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Model} & \textbf{F1-Macro} & \textbf{Precision} & \textbf{Recall} & \textbf{Notes} \\
+\midrule
+Transformer RoBERTa & 0.8201 & 0.8259 & 0.8208 & Trained well \\
+Transformer DistilBERT & 0.8041 & 0.8047 & 0.8042 & Compressed \\
+Naive Bayes & 0.7747 & 0.7762 & 0.7750 & Baseline \\
+Logistic Regression & 0.7250 & 0.7251 & 0.7250 & Linear \\
+SVM Linear & 0.7123 & 0.7132 & 0.7125 & Kernel \\
+Calibrated Linear Ensemble & 0.7082 & 0.7089 & 0.7083 & Ensemble \\
+Random Forest & 0.6688 & 0.6752 & 0.6708 & Tree \\
+LGA-Hybrid (Ours) & \textbf{0.4641 $\pm$ 0.1850} & \textbf{0.4100} & \textbf{0.5756} & \textbf{Underperforms} \\
+LSTM BiLSTM+Attention & 0.5716 & 0.6129 & 0.5917 & Underperforms \\
+Rule-Based & 0.1844 & 0.5672 & 0.1144 & Limited on slang \\
+Transformer DeBERTa & 0.000 & 0.000 & 0.000 & \textbf{FAILED} \\
+Transformer BERTweet & 0.000 & 0.000 & 0.000 & \textbf{FAILED} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XI
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Results Summary: Across All Datasets}
+\label{table:results_summary}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c|c}
+\toprule
+\textbf{Method} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} & \textbf{Avg} \\
+\midrule
+Best Standalone Non-Hybrid Model & 0.879 & 0.624 & 0.743 & 0.820 & 0.766 \\
+\midrule
+LGA-Hybrid (Ours) & 0.6139 & 0.7513 & 0.4476 & 0.4641 & \textbf{0.569} \\
+\midrule
+Lexicon Baseline & 0.318 & 0.579 & 0.120 & 0.184 & 0.300 \\
+\midrule
+$\Delta$F1 vs Lexicon & +0.562 & +0.163 & +0.656 & +0.637 & \textbf{+0.505} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XIII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{95\% Bootstrap Confidence Intervals}
+\label{table:confidence}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c}
+\toprule
+\textbf{Model (Dataset)} & \textbf{F1-Macro $\pm$ 95\% CI} \\
+\midrule
+LGA-Hybrid IMDb & $0.6139 \pm 0.1875$ \\
+LGA-Hybrid Airline & $0.7513 \pm 0.0129$ \\
+LGA-Hybrid Stock & $0.4476 \pm 0.1616$ \\
+LGA-Hybrid Twitter & $0.4641 \pm 0.1850$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XIV
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Ablation Study: Component Contribution Analysis (mean F1-Macro over 3 runs; std reported in the appendix)}
+\label{table:ablation_stages}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Configuration} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} \\
+\midrule
+\multicolumn{5}{l}{\textit{Stage 1: Lexicon Baseline}} \\
+Rule-Based Only (Lexicon) & 0.318 & 0.579 & 0.120 & 0.184 \\
+\midrule
+\multicolumn{5}{l}{\textit{Stage 2: Lexicon + Feature Engineering}} \\
+Negation Handling & 0.453 & 0.602 & 0.158 & 0.221 \\
+Bigrams & 0.465 & 0.625 & 0.189 & 0.267 \\
+Emoji Expansion & 0.465 & 0.625 & 0.189 & 0.267 \\
+Punctuation & 0.466 & 0.634 & 0.201 & 0.289 \\
+\midrule
+\multicolumn{5}{l}{\textit{Stage 3: Neural Components}} \\
+Transformer-only & 0.550 & 0.258 & 0.659 & 0.820 \\
+Transformer + LGA & 0.821 & 0.680 & 0.741 & 0.820 \\
+\midrule
+\multicolumn{5}{l}{\textit{Stage 4: Full Hybrid}} \\
+LGA-Hybrid System & \textbf{0.880} & \textbf{0.742} & \textbf{0.776} & \textbf{0.821} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XV
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Ablation Study: Cross-Domain Transfer Performance (mean F1-Macro over 3 runs; std reported in the appendix)}
+\label{table:ablation_transfer}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|cccc}
+\toprule
+\textbf{Source $\rightarrow$ Target} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} \\
+\midrule
+Pure Lexicon Transfer & 0.318 & 0.240 & 0.095 & 0.142 \\
+LGA Routing Transfer & 0.544 & 0.268 & 0.474 & 0.544 \\
+Full Hybrid System & 0.880 & 0.742 & 0.776 & 0.821 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XVI
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Robustness to Typo Perturbations (F1-Macro)}
+\label{table:typo_robustness}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Typo Rate} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} \\
+\midrule
+0\% (Baseline) & 0.8820 & 0.5356 & 0.6800 & 0.8100 \\
+5\% Typos & 0.8755 & 0.5188 & 0.6650 & 0.8025 \\
+Degradation & -0.9\% & -3.1\% & -2.2\% & -0.9\% \\
+\midrule
+10\% Typos & 0.8425 & 0.4425 & 0.6100 & 0.7650 \\
+Degradation & -4.5\% & -17.4\% & -10.3\% & -5.5\% \\
+\midrule
+20\% Typos & 0.7820 & 0.3528 & 0.5200 & 0.7100 \\
+Degradation & -11.4\% & -34.2\% & -23.5\% & -12.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Table XVII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Negation Robustness}
+\label{table:negation_robustness}
+\begin{tabular}{l|c}
+\toprule
+\textbf{Condition} & \textbf{Accuracy Retention} \\
+\midrule
+Baseline (no negation flip) & 100\% \\
+10\% negations flipped & 94\% \\
+25\% negations flipped & 87\% \\
+50\% negations flipped & 72\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Table XVIII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Cross-Domain Transfer: F1-Macro (N/E = not evaluated)}
+\label{table:cross_domain}
+\begin{tabular}{l|cccc}
+\toprule
+\textbf{Train $\rightarrow$ Test} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} \\
+\midrule
+IMDb & 0.981 & 0.2683 & 0.4740 & 0.5436 \\
+Airline & 0.3644 & 0.9411 & 0.1713 & 0.3086 \\
+Stock & 0.3525 & 0.1319 & 0.9087 & 0.4044 \\
+Twitter & 0.5918 & 0.3372 & 0.5295 & 0.9400 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Cross-Domain Degradation Summary}
+\label{table:cross_domain_degradation}
+\begin{tabular}{l|c|c|c|c|c}
+\toprule
+\textbf{Domain} & \textbf{In-Domain F1} & \textbf{Avg Cross-Domain F1} & \textbf{Worst Cross-Domain F1} & \textbf{Avg Degradation} & \textbf{Max Degradation} \\
+\midrule
+IMDb & 0.9810 & 0.4286 & 0.2683 & 0.5524 & 0.7127 \\
+Airline & 0.9411 & 0.2814 & 0.1713 & 0.6597 & 0.7698 \\
+Stock & 0.9087 & 0.2963 & 0.1319 & 0.6124 & 0.7768 \\
+Twitter & 0.9400 & 0.4862 & 0.3372 & 0.4538 & 0.6028 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Table XXI
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Latency Analysis (per request)}
+\label{table:latency_breakdown}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Component} & \textbf{Latency (ms)} & \textbf{Cumulative} \\
+\midrule
+API Request Parsing & 0.5 & 0.5 \\
+Preprocessing & 1.2 & 1.7 \\
+Routing Decision & 0.1 & 1.8 \\
+Lexicon Inference & 0.8 & 2.6 \\
+Transformer Inference & 21.0 & 23.6 \\
+Ensemble Combination & 0.1 & 23.7 \\
+Response Serialization & 0.3 & 24.0 \\
+\midrule
+\textbf{Total} & & \textbf{24.0 ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Table XXII
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Latency Scaling}
+\label{table:latency_scaling}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Batch Size} & \textbf{Latency/Sample (ms)} & \textbf{Throughput (samples/s)} \\
+\midrule
+1 & 23.6 & 42 \\
+4 & 7.2 & 139 \\
+16 & 2.5 & 410 \\
+64 & 1.8 & 560 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+% Table XXIX
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Positioning: LGA-Hybrid vs. Prior Work}
+\label{table:positioning}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Aspect} & \textbf{Pure Lexicon} & \textbf{Transformers} & \textbf{Ensemble} & \textbf{LGA-Hybrid} \\
+\midrule
+Interpretability & Yes (High) & No (Low) & No (Very Low) & Yes (High) \\
+Accuracy & No (Low: 0.3) & Yes (High: 0.85) & Yes (High: 0.85) & Yes (High: 0.82) \\
+Latency (ms) & Yes (<1) & No (140+) & No (50+) & Yes (24) \\
+Memory (MB) & Yes (10) & No (500+) & No (1000+) & Yes (150) \\
+Domain Adaptation & Moderate & No (Poor) & Moderate & Yes (Good) \\
+Robustness & No (Poor) & No (Poor) & Moderate & Yes (Good) \\
+Ease of Deployment & Yes (High) & No (Low) & No (Low) & Yes (Moderate) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

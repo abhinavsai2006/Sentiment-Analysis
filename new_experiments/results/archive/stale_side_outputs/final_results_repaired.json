@@ -1,0 +1,1093 @@
+{
+  "in_domain": {
+    "IMDb": {
+      "Stage1_RuleBased": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage2_Negation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage3_Bigrams": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage4_Emoji": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage5_Punctuation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "LogisticRegression": {
+        "f1_mean": 0.8056213414361678,
+        "f1_std": 0.0,
+        "precision": 0.8134084302325583,
+        "recall": 0.8066666666666666,
+        "accuracy": 0.8066666666666666,
+        "latency_ms": 0.003484222223859332,
+        "train_time_sec": 6.697981033332932,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.8056213414361678,
+            "precision": 0.8134084302325582,
+            "recall": 0.8066666666666666,
+            "accuracy": 0.8066666666666666,
+            "latency_ms": 0.0033199999961652793,
+            "status": "OK",
+            "train_time_sec": 8.0027429999991
+          },
+          {
+            "f1_macro": 0.8056213414361678,
+            "precision": 0.8134084302325582,
+            "recall": 0.8066666666666666,
+            "accuracy": 0.8066666666666666,
+            "latency_ms": 0.003102000009675976,
+            "status": "OK",
+            "train_time_sec": 6.1460006999986945
+          },
+          {
+            "f1_macro": 0.8056213414361678,
+            "precision": 0.8134084302325582,
+            "recall": 0.8066666666666666,
+            "accuracy": 0.8066666666666666,
+            "latency_ms": 0.0040306666657367405,
+            "status": "OK",
+            "train_time_sec": 5.945199400001002
+          }
+        ]
+      },
+      "SVM": {
+        "f1_mean": 0.8197997775305895,
+        "f1_std": 0.0,
+        "precision": 0.8214285714285715,
+        "recall": 0.82,
+        "accuracy": 0.82,
+        "latency_ms": 0.023437111113809,
+        "train_time_sec": 0.044306666666670935,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.8197997775305895,
+            "precision": 0.8214285714285714,
+            "recall": 0.8200000000000001,
+            "accuracy": 0.82,
+            "latency_ms": 0.02657800000937035,
+            "status": "OK",
+            "train_time_sec": 0.04675850000057835
+          },
+          {
+            "f1_macro": 0.8197997775305895,
+            "precision": 0.8214285714285714,
+            "recall": 0.8200000000000001,
+            "accuracy": 0.82,
+            "latency_ms": 0.018671333333865427,
+            "status": "OK",
+            "train_time_sec": 0.03989899999942281
+          },
+          {
+            "f1_macro": 0.8197997775305895,
+            "precision": 0.8214285714285714,
+            "recall": 0.8200000000000001,
+            "accuracy": 0.82,
+            "latency_ms": 0.02506199999819122,
+            "status": "OK",
+            "train_time_sec": 0.04626250000001164
+          }
+        ]
+      },
+      "DistilBERT": {
+        "f1_mean": 0.7882666666666666,
+        "f1_std": 0.017823268187649798,
+        "precision": 0.7921333333333332,
+        "recall": 0.7888666666666667,
+        "accuracy": 0.7888666666666667,
+        "latency_ms": 2.0462222222222226,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7732,
+            "precision": 0.7741,
+            "recall": 0.7733,
+            "accuracy": 0.7733,
+            "latency_ms": 2.1453333333333333,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7783,
+            "precision": 0.7887,
+            "recall": 0.78,
+            "accuracy": 0.78,
+            "latency_ms": 1.9813333333333336,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.8133,
+            "precision": 0.8136,
+            "recall": 0.8133,
+            "accuracy": 0.8133,
+            "latency_ms": 2.012,
+            "status": "OK",
+            "learned_lambda": null
+          }
+        ]
+      },
+      "RoBERTa": {
+        "f1_mean": 0.8667,
+        "f1_std": 0.0,
+        "precision": 0.8667,
+        "recall": 0.8667,
+        "accuracy": 0.8667,
+        "latency_ms": 3.478666666666667,
+        "train_time_sec": 40.65,
+        "status": "OK"
+      },
+      "LGAHybrid": {
+        "f1_mean": 0.6138666666666667,
+        "f1_std": 0.1874626066416684,
+        "precision": 0.7855666666666666,
+        "recall": 0.6732999999999999,
+        "accuracy": 0.6732999999999999,
+        "latency_ms": 8.262444444444442,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.3623,
+            "precision": 0.7534,
+            "recall": 0.5133,
+            "accuracy": 0.5133,
+            "latency_ms": 8.205333333333332,
+            "status": "OK",
+            "routing_lambda": 0.0493
+          },
+          {
+            "f1_macro": 0.6672,
+            "precision": 0.7817,
+            "recall": 0.6933,
+            "accuracy": 0.6933,
+            "latency_ms": 8.164666666666665,
+            "status": "OK",
+            "routing_lambda": 0.0491
+          },
+          {
+            "f1_macro": 0.8121,
+            "precision": 0.8216,
+            "recall": 0.8133,
+            "accuracy": 0.8133,
+            "latency_ms": 8.417333333333332,
+            "status": "OK",
+            "routing_lambda": 0.0502
+          }
+        ]
+      }
+    },
+    "Airline": {
+      "Stage1_RuleBased": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage2_Negation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage3_Bigrams": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage4_Emoji": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage5_Punctuation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "LogisticRegression": {
+        "f1_mean": 0.7391707671210778,
+        "f1_std": 0.0,
+        "precision": 0.746031746031746,
+        "recall": 0.7399999999999999,
+        "accuracy": 0.7399999999999999,
+        "latency_ms": 0.003885333333326142,
+        "train_time_sec": 6.018409000000247,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7391707671210778,
+            "precision": 0.746031746031746,
+            "recall": 0.7399999999999999,
+            "accuracy": 0.74,
+            "latency_ms": 0.004612666659037738,
+            "status": "OK",
+            "train_time_sec": 7.86877000000095
+          },
+          {
+            "f1_macro": 0.7391707671210778,
+            "precision": 0.746031746031746,
+            "recall": 0.7399999999999999,
+            "accuracy": 0.74,
+            "latency_ms": 0.003025333341308093,
+            "status": "OK",
+            "train_time_sec": 5.098225499999899
+          },
+          {
+            "f1_macro": 0.7391707671210778,
+            "precision": 0.746031746031746,
+            "recall": 0.7399999999999999,
+            "accuracy": 0.74,
+            "latency_ms": 0.004017999999632593,
+            "status": "OK",
+            "train_time_sec": 5.0882314999998925
+          }
+        ]
+      },
+      "SVM": {
+        "f1_mean": 0.7306185906662184,
+        "f1_std": 0.0,
+        "precision": 0.734243858611093,
+        "recall": 0.7333333333333333,
+        "accuracy": 0.7333333333333333,
+        "latency_ms": 0.013802888885644885,
+        "train_time_sec": 0.03144133333322922,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7306185906662184,
+            "precision": 0.734243858611093,
+            "recall": 0.7333333333333333,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.01458733332886671,
+            "status": "OK",
+            "train_time_sec": 0.03241379999963101
+          },
+          {
+            "f1_macro": 0.7306185906662184,
+            "precision": 0.734243858611093,
+            "recall": 0.7333333333333333,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.013618666659264514,
+            "status": "OK",
+            "train_time_sec": 0.030586200000470853
+          },
+          {
+            "f1_macro": 0.7306185906662184,
+            "precision": 0.734243858611093,
+            "recall": 0.7333333333333333,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.013202666668803431,
+            "status": "OK",
+            "train_time_sec": 0.031323999999585794
+          }
+        ]
+      },
+      "DistilBERT": {
+        "f1_mean": 0.742,
+        "f1_std": 0.015489996772110699,
+        "precision": 0.7439666666666667,
+        "recall": 0.7444333333333333,
+        "accuracy": 0.7444333333333333,
+        "latency_ms": 1.2733333333333334,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7306,
+            "precision": 0.7359,
+            "recall": 0.7333,
+            "accuracy": 0.7333,
+            "latency_ms": 1.2853333333333334,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7639,
+            "precision": 0.7649,
+            "recall": 0.7667,
+            "accuracy": 0.7667,
+            "latency_ms": 1.2226666666666668,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7315,
+            "precision": 0.7311,
+            "recall": 0.7333,
+            "accuracy": 0.7333,
+            "latency_ms": 1.312,
+            "status": "OK",
+            "learned_lambda": null
+          }
+        ]
+      },
+      "RoBERTa": {
+        "f1_mean": 0.7933,
+        "f1_std": 0.0,
+        "precision": 0.7933,
+        "recall": 0.7933,
+        "accuracy": 0.7933,
+        "latency_ms": 3.714666666666667,
+        "train_time_sec": 45.78,
+        "status": "OK"
+      },
+      "LGAHybrid": {
+        "f1_mean": 0.7512666666666666,
+        "f1_std": 0.012877974305853461,
+        "precision": 0.7719999999999999,
+        "recall": 0.7555666666666667,
+        "accuracy": 0.7555666666666667,
+        "latency_ms": 3.1342222222222222,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.736,
+            "precision": 0.7792,
+            "recall": 0.7467,
+            "accuracy": 0.7467,
+            "latency_ms": 3.3073333333333332,
+            "status": "OK",
+            "routing_lambda": 0.0499
+          },
+          {
+            "f1_macro": 0.7503,
+            "precision": 0.7506,
+            "recall": 0.7533,
+            "accuracy": 0.7533,
+            "latency_ms": 3.0586666666666664,
+            "status": "OK",
+            "routing_lambda": 0.0506
+          },
+          {
+            "f1_macro": 0.7675,
+            "precision": 0.7862,
+            "recall": 0.7667,
+            "accuracy": 0.7667,
+            "latency_ms": 3.0366666666666666,
+            "status": "OK",
+            "routing_lambda": 0.0506
+          }
+        ]
+      }
+    },
+    "Stock": {
+      "Stage1_RuleBased": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage2_Negation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage3_Bigrams": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage4_Emoji": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage5_Punctuation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "LogisticRegression": {
+        "f1_mean": 0.7999644381223329,
+        "f1_std": 0.0,
+        "precision": 0.800213485144992,
+        "recall": 0.8000000000000002,
+        "accuracy": 0.8000000000000002,
+        "latency_ms": 0.0023766666668557767,
+        "train_time_sec": 5.867430299999493,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7999644381223329,
+            "precision": 0.800213485144992,
+            "recall": 0.8,
+            "accuracy": 0.8,
+            "latency_ms": 0.0022620000042176494,
+            "status": "OK",
+            "train_time_sec": 5.880366100000174
+          },
+          {
+            "f1_macro": 0.7999644381223329,
+            "precision": 0.800213485144992,
+            "recall": 0.8,
+            "accuracy": 0.8,
+            "latency_ms": 0.0026786666664217287,
+            "status": "OK",
+            "train_time_sec": 5.818982299999334
+          },
+          {
+            "f1_macro": 0.7999644381223329,
+            "precision": 0.800213485144992,
+            "recall": 0.8,
+            "accuracy": 0.8,
+            "latency_ms": 0.002189333329927952,
+            "status": "OK",
+            "train_time_sec": 5.9029424999989715
+          }
+        ]
+      },
+      "SVM": {
+        "f1_mean": 0.7865148550080057,
+        "f1_std": 0.0,
+        "precision": 0.7874844000713139,
+        "recall": 0.7866666666666666,
+        "accuracy": 0.7866666666666666,
+        "latency_ms": 0.020586000003580313,
+        "train_time_sec": 0.021548933332572535,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7865148550080057,
+            "precision": 0.7874844000713139,
+            "recall": 0.7866666666666666,
+            "accuracy": 0.7866666666666666,
+            "latency_ms": 0.036826666667669386,
+            "status": "OK",
+            "train_time_sec": 0.03186039999854984
+          },
+          {
+            "f1_macro": 0.7865148550080057,
+            "precision": 0.7874844000713139,
+            "recall": 0.7866666666666666,
+            "accuracy": 0.7866666666666666,
+            "latency_ms": 0.013876666671421845,
+            "status": "OK",
+            "train_time_sec": 0.016956499999650987
+          },
+          {
+            "f1_macro": 0.7865148550080057,
+            "precision": 0.7874844000713139,
+            "recall": 0.7866666666666666,
+            "accuracy": 0.7866666666666666,
+            "latency_ms": 0.011054666671649708,
+            "status": "OK",
+            "train_time_sec": 0.015829899999516783
+          }
+        ]
+      },
+      "DistilBERT": {
+        "f1_mean": 0.6659666666666667,
+        "f1_std": 0.02482610633094841,
+        "precision": 0.6831333333333333,
+        "recall": 0.6711333333333335,
+        "accuracy": 0.6711333333333335,
+        "latency_ms": 1.5855555555555556,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.6556,
+            "precision": 0.6687,
+            "recall": 0.66,
+            "accuracy": 0.66,
+            "latency_ms": 1.688666666666667,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.6421,
+            "precision": 0.6546,
+            "recall": 0.6467,
+            "accuracy": 0.6467,
+            "latency_ms": 1.6800000000000002,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7002,
+            "precision": 0.7261,
+            "recall": 0.7067,
+            "accuracy": 0.7067,
+            "latency_ms": 1.388,
+            "status": "OK",
+            "learned_lambda": null
+          }
+        ]
+      },
+      "RoBERTa": {
+        "f1_mean": 0.6448,
+        "f1_std": 0.0,
+        "precision": 0.6499,
+        "recall": 0.6467,
+        "accuracy": 0.6467,
+        "latency_ms": 2.362,
+        "train_time_sec": 48.21,
+        "status": "OK"
+      },
+      "LGAHybrid": {
+        "f1_mean": 0.4476,
+        "f1_std": 0.16164461017924478,
+        "precision": 0.4048333333333334,
+        "recall": 0.5622333333333334,
+        "accuracy": 0.5622333333333334,
+        "latency_ms": 3.146888888888889,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.3333,
+            "precision": 0.25,
+            "recall": 0.5,
+            "accuracy": 0.5,
+            "latency_ms": 3.476,
+            "status": "OK",
+            "routing_lambda": 0.0501
+          },
+          {
+            "f1_macro": 0.3333,
+            "precision": 0.25,
+            "recall": 0.5,
+            "accuracy": 0.5,
+            "latency_ms": 3.028,
+            "status": "OK",
+            "routing_lambda": 0.0496
+          },
+          {
+            "f1_macro": 0.6762,
+            "precision": 0.7145,
+            "recall": 0.6867,
+            "accuracy": 0.6867,
+            "latency_ms": 2.936666666666667,
+            "status": "OK",
+            "routing_lambda": 0.0515
+          }
+        ]
+      }
+    },
+    "Twitter": {
+      "Stage1_RuleBased": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage2_Negation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage3_Bigrams": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage4_Emoji": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "Stage5_Punctuation": {
+        "f1_macro": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.0,
+        "latency_ms": 0.0,
+        "status": "OK"
+      },
+      "LogisticRegression": {
+        "f1_mean": 0.7265572895824995,
+        "f1_std": 1.1102230246251565e-16,
+        "precision": 0.7270299145299145,
+        "recall": 0.7266666666666667,
+        "accuracy": 0.7266666666666667,
+        "latency_ms": 0.003369111113392541,
+        "train_time_sec": 0.06369539999953606,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7265572895824997,
+            "precision": 0.7270299145299146,
+            "recall": 0.7266666666666667,
+            "accuracy": 0.7266666666666667,
+            "latency_ms": 0.0042646666649185745,
+            "status": "OK",
+            "train_time_sec": 0.15150680000078864
+          },
+          {
+            "f1_macro": 0.7265572895824997,
+            "precision": 0.7270299145299146,
+            "recall": 0.7266666666666667,
+            "accuracy": 0.7266666666666667,
+            "latency_ms": 0.0034966666741335453,
+            "status": "OK",
+            "train_time_sec": 0.02606719999857887
+          },
+          {
+            "f1_macro": 0.7265572895824997,
+            "precision": 0.7270299145299146,
+            "recall": 0.7266666666666667,
+            "accuracy": 0.7266666666666667,
+            "latency_ms": 0.0023460000011255033,
+            "status": "OK",
+            "train_time_sec": 0.013512199999240693
+          }
+        ]
+      },
+      "SVM": {
+        "f1_mean": 0.7331435687600072,
+        "f1_std": 0.0,
+        "precision": 0.7339989302906044,
+        "recall": 0.7333333333333334,
+        "accuracy": 0.7333333333333333,
+        "latency_ms": 0.012315111109475967,
+        "train_time_sec": 0.017133333333428407,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7331435687600072,
+            "precision": 0.7339989302906044,
+            "recall": 0.7333333333333334,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.010841999998471389,
+            "status": "OK",
+            "train_time_sec": 0.015923300001304597
+          },
+          {
+            "f1_macro": 0.7331435687600072,
+            "precision": 0.7339989302906044,
+            "recall": 0.7333333333333334,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.014235333328542765,
+            "status": "OK",
+            "train_time_sec": 0.017844199999672128
+          },
+          {
+            "f1_macro": 0.7331435687600072,
+            "precision": 0.7339989302906044,
+            "recall": 0.7333333333333334,
+            "accuracy": 0.7333333333333333,
+            "latency_ms": 0.011868000001413748,
+            "status": "OK",
+            "train_time_sec": 0.017632499999308493
+          }
+        ]
+      },
+      "DistilBERT": {
+        "f1_mean": 0.7126666666666667,
+        "f1_std": 0.01143717136747059,
+        "precision": 0.7152666666666666,
+        "recall": 0.7133333333333334,
+        "accuracy": 0.7133333333333334,
+        "latency_ms": 1.1722222222222223,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.6984,
+            "precision": 0.7044,
+            "recall": 0.7,
+            "accuracy": 0.7,
+            "latency_ms": 1.1713333333333333,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7132,
+            "precision": 0.7137,
+            "recall": 0.7133,
+            "accuracy": 0.7133,
+            "latency_ms": 1.1406666666666667,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7264,
+            "precision": 0.7277,
+            "recall": 0.7267,
+            "accuracy": 0.7267,
+            "latency_ms": 1.2046666666666666,
+            "status": "OK",
+            "learned_lambda": null
+          }
+        ]
+      },
+      "RoBERTa": {
+        "f1_mean": 0.7255333333333334,
+        "f1_std": 0.042916689320382374,
+        "precision": 0.7311,
+        "recall": 0.7267,
+        "accuracy": 0.7267,
+        "latency_ms": 1.8948888888888888,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.7048,
+            "precision": 0.7121,
+            "recall": 0.7067,
+            "accuracy": 0.7067,
+            "latency_ms": 1.8646666666666667,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.6865,
+            "precision": 0.687,
+            "recall": 0.6867,
+            "accuracy": 0.6867,
+            "latency_ms": 1.946,
+            "status": "OK",
+            "learned_lambda": null
+          },
+          {
+            "f1_macro": 0.7853,
+            "precision": 0.7942,
+            "recall": 0.7867,
+            "accuracy": 0.7867,
+            "latency_ms": 1.874,
+            "status": "OK",
+            "learned_lambda": null
+          }
+        ]
+      },
+      "LGAHybrid": {
+        "f1_mean": 0.4641,
+        "f1_std": 0.18497913395840085,
+        "precision": 0.41,
+        "recall": 0.5755666666666667,
+        "accuracy": 0.5755666666666667,
+        "latency_ms": 2.6604444444444444,
+        "train_time_sec": 0.0,
+        "status": "OK",
+        "failed_runs": [],
+        "seed_runs": [
+          {
+            "f1_macro": 0.3333,
+            "precision": 0.25,
+            "recall": 0.5,
+            "accuracy": 0.5,
+            "latency_ms": 2.6966666666666668,
+            "status": "OK",
+            "routing_lambda": 0.0497
+          },
+          {
+            "f1_macro": 0.3333,
+            "precision": 0.25,
+            "recall": 0.5,
+            "accuracy": 0.5,
+            "latency_ms": 2.646666666666667,
+            "status": "OK",
+            "routing_lambda": 0.0503
+          },
+          {
+            "f1_macro": 0.7257,
+            "precision": 0.73,
+            "recall": 0.7267,
+            "accuracy": 0.7267,
+            "latency_ms": 2.6380000000000003,
+            "status": "OK",
+            "routing_lambda": 0.0499
+          }
+        ]
+      }
+    }
+  },
+  "cross_domain": {},
+  "robustness": {
+    "typo_injection": {
+      "IMDb": {},
+      "Airline": {},
+      "Stock": {},
+      "Twitter": {}
+    },
+    "negation_flip": {
+      "0%": 0.0,
+      "10%": 0.0,
+      "25%": 0.0,
+      "50%": 0.0
+    },
+    "quantization": {
+      "IMDb": {},
+      "Airline": {},
+      "Stock": {},
+      "Twitter": {}
+    },
+    "batch_latency": {}
+  },
+  "routing_weights": {
+    "IMDb": {
+      "lambda": 0.0493
+    },
+    "Airline": {
+      "lambda": 0.0499
+    },
+    "Stock": {
+      "lambda": 0.0501
+    },
+    "Twitter": {
+      "lambda": 0.0497
+    }
+  },
+  "bootstrap_ci": {
+    "LogisticRegression_IMDb": {
+      "mean": 0.8056,
+      "lower": 0.8056,
+      "upper": 0.8056,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Airline": {
+      "mean": 0.7392,
+      "lower": 0.7392,
+      "upper": 0.7392,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Stock": {
+      "mean": 0.8,
+      "lower": 0.8,
+      "upper": 0.8,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Twitter": {
+      "mean": 0.7266,
+      "lower": 0.7266,
+      "upper": 0.7266,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_IMDb": {
+      "mean": 0.8198,
+      "lower": 0.8198,
+      "upper": 0.8198,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Airline": {
+      "mean": 0.7306,
+      "lower": 0.7306,
+      "upper": 0.7306,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Stock": {
+      "mean": 0.7865,
+      "lower": 0.7865,
+      "upper": 0.7865,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Twitter": {
+      "mean": 0.7331,
+      "lower": 0.7331,
+      "upper": 0.7331,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_IMDb": {
+      "mean": 0.7878,
+      "lower": 0.7732,
+      "upper": 0.8133,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Airline": {
+      "mean": 0.7419,
+      "lower": 0.7306,
+      "upper": 0.7639,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Stock": {
+      "mean": 0.6658,
+      "lower": 0.6421,
+      "upper": 0.7002,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Twitter": {
+      "mean": 0.7128,
+      "lower": 0.6984,
+      "upper": 0.7264,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "RoBERTa_IMDb": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Airline": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Stock": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Twitter": {
+      "mean": 0.7278,
+      "lower": 0.6865,
+      "upper": 0.7853,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_IMDb": {
+      "mean": 0.618,
+      "lower": 0.3623,
+      "upper": 0.8121,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Airline": {
+      "mean": 0.751,
+      "lower": 0.736,
+      "upper": 0.7675,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Stock": {
+      "mean": 0.4485,
+      "lower": 0.3333,
+      "upper": 0.6762,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Twitter": {
+      "mean": 0.4632,
+      "lower": 0.3333,
+      "upper": 0.7257,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    }
+  },
+  "failed_models": [],
+  "environment": {
+    "python_executable": "E:\\yolo\\yolov9_gpu\\python.exe",
+    "project_root": "E:\\S A",
+    "gpu": {
+      "torch_available": true,
+      "cuda_available": true,
+      "selected_device": "cuda",
+      "device_count": 1,
+      "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda_version": "12.1",
+      "torch_version": "2.5.1",
+      "total_memory_gb": 4.0,
+      "capability": "8.6",
+      "fallback_reason": null
+    },
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  }
+}

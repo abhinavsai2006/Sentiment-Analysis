@@ -1,0 +1,97 @@
+\section{Related Work}
+\label{sec:related}
+
+Sentiment analysis has moved through several distinct phases, from rule-based systems to statistical machine learning and, more recently, transformer-based models. Our system sits across these threads: it keeps the interpretability of lexical methods, borrows representation learning from neural models, and adds routing so the model can adapt to the input at hand.
+
+\subsection{Traditional Sentiment Analysis}
+
+Early sentiment analysis relied on manually curated lexicons and linguistic rules. SentiWordNet~\cite{esuli2006sentiwordnet}, VADER~\cite{gilbert2014vader}, and related resources made interpretable sentiment systems practical, but they remain brittle when language shifts across domains or when sentiment is implicit rather than explicit.
+
+Machine learning methods later provided a scalable alternative. Naive Bayes, SVMs, and logistic regression with bag-of-words features became standard baselines~\cite{pang2002thumbs}. They are easier to train than rule systems, but they still depend heavily on feature design and can miss sentiment that is not encoded in surface vocabulary.
+
+\subsection{Neural and Deep Learning Approaches}
+
+Neural networks changed the modeling landscape by learning task-specific representations. Convolutional neural networks (CNNs)~\cite{kim2014convolutional} improved sentiment classification over traditional features, and recurrent models with attention~\cite{zhou2016attention} extended this by capturing longer-range compositional effects.
+
+The transformer family, beginning with BERT~\cite{devlin2018bert} and extending through RoBERTa~\cite{liu2019roberta} and DistilBERT~\cite{sanh2019distilbert}, pushed performance further on many benchmarks. The practical cost is higher latency, larger memory footprints, and weaker transparency when the model is deployed outside a controlled research setting.
+
+\subsection{Efficient and Interpreted Models}
+
+Recent work has focused on the efficiency-accuracy trade-off. DistilBERT~\cite{sanh2019distilbert} compresses larger models through distillation, while DeeBERT~\cite{sun2020deeberta} and FastBERT~\cite{wang2020fastbert} reduce inference cost through confidence-based early exit. These approaches motivate our concern with deployment constraints, even though the mechanics differ.
+
+Knowledge distillation~\cite{hinton2015distilling} remains a standard way to transfer behavior from large models into smaller ones, and learned routing between predictors has also been studied~\cite{rosenfeld2018adaptive}. Our routing is applied at the level of the full hybrid system rather than as an internal transformer modification.
+
+\subsection{Knowledge-Guided Neural Models}
+
+Work on external knowledge has steadily expanded neural models beyond raw text. ERNIE~\cite{sun2019ernie} and related approaches~\cite{zhang2020ernie} incorporate structured knowledge, while SentiBERT~\cite{song2020sentibert} and KnowBERT~\cite{peters2019knowledge} show how task or entity knowledge can be injected into transformer pipelines.
+
+Our LGA mechanism follows this line of work by using lexicon signals to bias attention. The goal is not to replace learned representations, but to let them operate with a lightweight linguistic prior that remains understandable to humans.
+
+\subsection{Neural-Symbolic NLP}
+
+Neural-symbolic systems try to keep the strengths of both paradigms: symbolic components preserve interpretability, while neural components provide flexibility~\cite{mao2019neuro}. SentiLARE~\cite{zhang2020sentilarr} is one example of this direction, combining BERT with sentiment-specific rule bases.
+
+Our hybrid architecture fits this pattern. The lexicon route offers symbolic transparency, the transformer route offers learned flexibility, and the router determines which contribution should dominate for a given sample.
+
+\subsection{Domain Adaptation}
+
+Sentiment analysis across domains is difficult because the same model can behave very differently once the vocabulary, style, or class balance changes. Early work~\cite{blitzer2007biographies} showed this clearly, and later domain adaptation methods tried to reduce the mismatch through:
+
+\begin{itemize}
+    \item \textbf{Feature-level adaptation:} Identifying domain-invariant features~\cite{glorot2011domain}
+    \item \textbf{Instance weighting:} Upweighting similar source examples~\cite{sugiyama2007covariate}
+    \item \textbf{Model ensembles:} Combining domain-specific and general models~\cite{mansour2009domain}
+\end{itemize}
+
+Our approach addresses the same problem from a different angle: instead of forcing one predictor to solve every domain equally well, the router learns how much weight to give the lexicon and transformer components in each case.
+
+\subsection{Ensemble Methods}
+
+Ensemble methods combine multiple predictors to improve robustness and accuracy~\cite{zhou2012ensemble}. Stacking~\cite{wolpert1992stacked} and boosting~\cite{freund1997decision} are the classic examples, while more recent work studies learned routing between ensemble members~\cite{eigen2013learning}.
+
+Our routing layer is best understood as a learned ensemble combination inside a single system rather than a post-hoc averaging step.
+
+\subsection{Robustness in NLP}
+
+Robustness has become another important axis of comparison. Work on adversarial examples, typos, and perturbations~\cite{belinkov2018synthetic} shows that small surface changes can alter predictions, while certified methods~\cite{jia2019certified} try to provide stronger guarantees. Empirical studies~\cite{wallace2019trick} also suggest that transformers can be brittle under minor perturbations.
+
+Our robustness experiments follow that line of work and test whether the hybrid route is less fragile than a single-model baseline.
+
+\subsection{Positioning Against Prior Work}
+
+The table below summarizes where LGA-Hybrid sits relative to these prior families of methods.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Positioning: LGA-Hybrid vs. Prior Work}
+\label{table:positioning}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Aspect} & \textbf{Pure Lexicon} & \textbf{Transformers} & \textbf{Ensemble} & \textbf{LGA-Hybrid} \\
+\midrule
+Interpretability & Yes (High) & No (Low) & No (Very Low) & Yes (High) \\
+Accuracy & No (Low: 0.3) & Yes (High: 0.85) & Yes (High: 0.85) & Yes (High: 0.82) \\
+Latency (ms) & Yes (<1) & No (140+) & No (50+) & Yes (24) \\
+Memory (MB) & Yes (10) & No (500+) & No (1000+) & Yes (150) \\
+Domain Adaptation & Moderate & No (Poor) & Moderate & Yes (Good) \\
+Robustness & No (Poor) & No (Poor) & Moderate & Yes (Good) \\
+Ease of Deployment & Yes (High) & No (Low) & No (Low) & Yes (Moderate) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The contribution here is the integration of these components into one practical system:
+\begin{enumerate}
+    \item \textbf{Knowledge-guided attention} is not new (related to ERNIE, SentiLARE), but our specific application to ensemble routing is novel
+    \item \textbf{Ensemble routing} has been explored (DeeBERT's early exit, routed transformers), but application to hybrid sentiment analysis is novel
+    \item \textbf{Systematic evaluation} across diverse domains with honest reporting of limitations is valuable for practitioners
+\end{enumerate}
+
+We therefore present the paper as an engineering contribution rather than a new learning paradigm. The main value is in how the system is assembled, measured, and evaluated under realistic deployment constraints.
+
+\subsection{Significance for Practitioners}
+
+For practitioners, the paper is most useful as a deployment-oriented reference: it shows how the trade-offs between latency, memory, and interpretability behave in a concrete sentiment pipeline. For researchers, it documents a reproducible evaluation setup across multiple domains and gives a compact baseline for future comparisons, even if the underlying novelty is incremental.

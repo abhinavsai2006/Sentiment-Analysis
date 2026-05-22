@@ -1,0 +1,17 @@
+\section*{Appendix: Recorded Values}
+\addcontentsline{toc}{section}{Appendix: Recorded Values}
+
+\begin{sloppypar}
+Detailed per-model tables and run artifacts are archived in the accompanying research outputs and CSV files. To keep the manuscript readable and avoid float crowding, this appendix records only the key values used in the main text.
+\end{sloppypar}
+
+\begin{itemize}
+	\item \textbf{In-domain summary:} LGA-Hybrid reaches 0.6139 $\pm$ 0.1875 on IMDb, 0.7513 $\pm$ 0.0129 on Airline, 0.4476 $\pm$ 0.1616 on Stock, and 0.4641 $\pm$ 0.1850 on Twitter.
+	\item \textbf{Efficiency summary:} The reported end-to-end hybrid latency is 8.26 ms on IMDb, with a runtime footprint of 200.5 MB.
+	\item \textbf{Robustness summary:} Under the recorded typo and transfer probes, performance drops sharply under domain mismatch; the strongest reported transfer direction in the canonical package is IMDb$\rightarrow$Twitter at 0.5436, while IMDb$\rightarrow$Airline is 0.2683.
+	\item \textbf{Transfer summary:} Cross-domain performance remains asymmetric, with strong in-domain performance but much lower transfer scores under domain mismatch.
+\end{itemize}
+
+\begin{sloppypar}
+The full tables for in-domain evaluation, ablations, robustness, and cross-domain transfer remain available in the research outputs for auditability. Aggregate benchmark summaries are reproducible from canonical artifacts, but prediction-level reconstruction is unavailable because raw outputs were not preserved.
+\end{sloppypar}

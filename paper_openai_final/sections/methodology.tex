@@ -1,0 +1,293 @@
+\section{Methodology: LGA-Hybrid Architecture}
+\label{sec:methodology}
+
+We propose a hybrid sentiment analysis system that combines knowledge-guided attention (LGA) with ensemble routing. Rather than pursuing transformer-only or lexicon-only approaches, we engineer a pragmatic system that leverages both learned representations and interpretable linguistic patterns.
+
+\subsection{System Architecture}
+
+Figure~\ref{fig:lga_architecture} illustrates the complete soft-routing architecture:
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[thick, node distance=1.2cm, >=Stealth]
+    % Input and preprocessing
+    \node [draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm] (input) at (0, 0) {Text $x$};
+    \node [draw, rounded corners, minimum width=2.8cm, minimum height=0.8cm] (prep) at (0, -1.4) {Preprocessing};
+    \draw [->] (input) -- (prep);
+
+    % Two branches
+    \node [draw, rounded corners, minimum width=3.2cm, minimum height=0.9cm, align=center] (lex) at (-4.0, -3.0)
+        {Lexicon Route\\$s_{\text{lex}}(x)$};
+    \node [draw, rounded corners, minimum width=3.8cm, minimum height=0.9cm, align=center] (lga) at (4.0, -3.0)
+        {Transformer + LGA\\$\mathbf{K}^{(t)} \odot \mathbf{g}_i$};
+    \draw [->] (prep) -- (lex);
+    \draw [->] (prep) -- (lga);
+
+    % Router features and lambda
+    \node [draw, rounded corners, minimum width=3.6cm, minimum height=0.8cm, align=center] (zfeat) at (0, -4.7)
+        {Routing features $\mathbf{z}(x)$};
+    \node [draw, rounded corners, minimum width=4.6cm, minimum height=0.9cm, align=center] (router) at (0, -6.1)
+        {$\lambda(x)=\sigma(\mathbf{w}^\top\mathbf{z}+b)$};
+    \draw [->] (prep) -- (zfeat);
+    \draw [->] (zfeat) -- (router);
+
+    % Mixture node
+    \node [draw, rounded corners, minimum width=6.8cm, minimum height=1.0cm, align=center] (mix) at (0, -7.8)
+        {$\hat{y}=\lambda(x)\,s_{\text{lex}}(x)+\left(1-\lambda(x)\right)s_{\text{trans}}(x)$};
+    \draw [->] (lex) |- (mix.west);
+    \draw [->] (lga) |- (mix.east);
+    \draw [->] (router) -- (mix);
+
+    % Outputs
+    \node [draw, rounded corners, minimum width=3.4cm, minimum height=0.8cm, align=center] (pred) at (0, -9.4)
+        {Sentiment prediction};
+    \draw [->] (mix) -- (pred);
+
+    % Interpretability taps
+    \node [draw, dashed, rounded corners, minimum width=3.3cm, minimum height=0.8cm, align=center] (attn) at (5.7, -4.7)
+        {Attention map};
+    \node [draw, dashed, rounded corners, minimum width=3.7cm, minimum height=0.8cm, align=center] (attr) at (-5.7, -4.7)
+        {Lexicon attribution};
+    \draw [->, dashed] (lga) -- (attn);
+    \draw [->, dashed] (lex) -- (attr);
+\end{tikzpicture}
+\caption{LGA-Hybrid soft-routing architecture. Both routes contribute to each prediction through a learned mixture weight $\lambda(x)$, while lexicon attribution and attention maps provide interpretable evidence.}
+\label{fig:lga_architecture}
+\end{figure*}
+
+\subsection{Core Components}
+
+\subsubsection{Preprocessing and Normalization}
+
+All input text undergoes standardized preprocessing:
+
+\begin{algorithm}[H]
+\caption{Text Preprocessing Pipeline}
+\label{alg:preprocess}
+\begin{algorithmic}[1]
+    \Require{Raw text $x$}
+    \Ensure{Preprocessed text $x'$}
+    \State Lowercase all characters
+    \State Normalize Unicode and diacritics
+    \State Remove URLs, mentions, email addresses
+    \State Expand common contractions (e.g., ``don't'' → ``do not'')
+    \State Tokenize into word tokens
+    \State \textbf{return} $x'$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Lexicon-Based Route: Calibrated Rule Engine}
+
+The lexicon route applies a deterministic symbolic pathway that acts like a shallow syntactic parser, resolving local dependencies that modulate sentiment. Given a normalized token sequence $\hat{\mathbf{x}} = (\hat{x}_1, \ldots, \hat{x}_N)$, we compute a composite semantic score:
+
+\begin{align}
+s_{\text{lex}} = \sum_{i=1}^{N} &\Big( \phi_i \cdot \text{pol}(\hat{x}_i) \notag\\
+&\qquad \cdot \prod_{k \in \mathcal{N}_i} \text{neg}(k) \cdot \prod_{m \in \mathcal{M}_i} \text{deg}(m) \Big)
+\label{eq:rule_score}
+\end{align}
+
+where:
+\begin{itemize}
+    \item $\text{pol}(\hat{x}_i) \in [-1, 1]$ is base lexical polarity from aggregated dictionaries (VADER, SentiWordNet)
+    \item $\mathcal{N}_i$ is the set of negation markers within a 3-token window, with $\text{neg}(k) \in \{-1, 1\}$ acting as multiplicative inversion
+    \item $\mathcal{M}_i$ is the set of degree adverbs, where $\text{deg}(m) \in \mathbb{R}^+$ scales magnitude (e.g., ``extremely'' $\times 1.5$)
+    \item $\phi_i \in \mathbb{R}^+$ is a positional weight enforcing structural heuristics, with contrastive clauses receiving $\phi_{\text{terminal}} = 1.5$ (final clause) and $\phi_{\text{initial}} = 0.5$ (preceding clause)
+\end{itemize}
+
+Because the raw score $s_{\text{lex}}$ is unbounded, it cannot be directly fused with normalized softmax outputs. We apply Platt scaling to map into probability space:
+
+\begin{equation}
+P(y \mid s_{\text{lex}}) = \frac{1}{1 + \exp\left(-(A \cdot s_{\text{lex}} + B)\right)}
+\label{eq:platt}
+\end{equation}
+
+where parameters $A$ and $B$ are estimated via maximum likelihood on the validation set. This calibration is empirically indispensable: on IMDb, uncalibrated outputs achieve only F1=0.318, while Platt-scaled outputs recover to F1=0.771.
+
+\subsubsection{Transformer Route with Lexicon-Guided Attention (LGA)}
+
+\paragraph{Standard Self-Attention Foundation}
+
+We begin with the standard multi-head self-attention mechanism~\cite{vaswani2017attention}. Given an input sequence representation $\mathbf{X} \in \mathbb{R}^{N \times d}$ (where $N$ is sequence length and $d$ is hidden dimension), we compute query, key, and value projections:
+
+\begin{equation}
+\mathbf{Q} = \mathbf{X}\mathbf{W}_Q, \quad \mathbf{K} = \mathbf{X}\mathbf{W}_K, \quad \mathbf{V} = \mathbf{X}\mathbf{W}_V
+\label{eq:qkv}
+\end{equation}
+
+where $\mathbf{W}_Q, \mathbf{W}_K \in \mathbb{R}^{d \times d_k}$ and $\mathbf{W}_V \in \mathbb{R}^{d \times d_v}$ are learned projection matrices. Standard attention produces:
+
+\begin{equation}
+\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_k}}\right)\mathbf{V}
+\label{eq:vanilla_attention}
+\end{equation}
+
+Although standard attention captures useful co-occurrence patterns, its inductive bias remains purely data-driven and brittle under domain shift. Attention can over-emphasize syntactically prominent tokens while underweighting sentiment-bearing modifiers and negations.
+
+\paragraph{Lexical Prior Matrix Construction}
+
+To inject domain-agnostic semantic structure, we construct a deterministic Lexical Prior Matrix $\mathbf{L} \in \mathbb{R}^{N \times N}$. For each token $x_j$, we compute a normalized sentiment valence score:
+
+\begin{equation}
+v_j = \sigma\left(\frac{1}{|\mathcal{D}|} \sum_{d \in \mathcal{D}} \text{pol}_d(x_j)\right)
+\label{eq:valence}
+\end{equation}
+
+where $\sigma$ is a monotone scaling function mapping lexical scores to $[0,1]$. The prior matrix broadcasts this value uniformly across all query positions:
+
+\begin{equation}
+L_{ij} = |v_j| \quad \forall\, i, j \in \{1, \ldots, N\}
+\label{eq:prior_matrix}
+\end{equation}
+
+\paragraph{LGA Formulation with Learnable Weighting}
+
+The Lexicon-Guided Attention mechanism injects this prior directly into the attention logits:
+
+\begin{equation}
+\text{LGA}(\mathbf{Q}, \mathbf{K}, \mathbf{V}, \mathbf{L}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_k}} + \lambda \cdot \mathbf{L}\right)\mathbf{V}
+\label{eq:lga_main}
+\end{equation}
+
+where $\lambda \in \mathbb{R}$ is a scalar parameter (initialized to 0.1) that controls the contribution strength. During backpropagation, $\lambda$ is jointly optimized with transformer weights, allowing the model to adapt the prior's influence per-domain.
+
+\paragraph{Gradient Flow and Convergence Dynamics}
+
+The introduction of $\lambda$ modifies optimization by coupling learned attention logits to a fixed lexical structure. Let $\mathbf{A} \in \mathbb{R}^{N \times N}$ denote the softmax attention weight matrix. The gradient with respect to $\lambda$ is:
+
+\begin{equation}
+\begin{split}
+\frac{\partial \mathcal{L}}{\partial \lambda} &= \sum_{i,j} \frac{\partial \mathcal{L}}{\partial A_{ij}} \frac{\partial A_{ij}}{\partial \lambda} \\
+&= \sum_i \left( \sum_j \frac{\partial \mathcal{L}}{\partial A_{ij}} A_{ij} \left( L_{ij} - \sum_k A_{ik} L_{ik} \right) \right)
+\end{split}
+\label{eq:lga_gradient}
+\end{equation}
+
+This term balances contextual learned alignment against the lexical prior. Early in training, the model may leverage the prior substantially; later, if contextual signals suffice, $\lambda$ may decay, or it may remain elevated when lexical information provides complementary structure. This behaviour is empirical rather than theoretically guaranteed.
+
+\paragraph{Computational Complexity}
+
+The LGA mechanism adds modest overhead. The prior matrix $\mathbf{L}$ is computed deterministically during preprocessing; attention logits receive one element-wise addition. The asymptotic complexity remains $\mathcal{O}(N^2 d_k)$ per head (dominated by the attention product); practical overhead is a small constant-factor increase in memory traffic.
+
+\subsubsection{Confidence-Aware Ensemble Routing}
+
+Rather than committing to a single model pathway, we learn an instance-specific soft routing mechanism. Let $s_{\text{trans}}(x) \in [0, 1]$ denote the transformer route's softmax probability and $s_{\text{lex}}(x) \in [0, 1]$ denote the Platt-calibrated lexicon probability. The routing weight is:
+
+\begin{equation}
+\lambda(x) = \sigma\left(\mathbf{w}^T \mathbf{z}(x) + b\right)
+\label{eq:routing_formal}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $\mathbf{z}(x) \in \mathbb{R}^d$ are derived routing features: sequence length, entropy of lexicon decisions, polarity agreement between routes, presence of negation
+    \item $\mathbf{w} \in \mathbb{R}^d$ and $b \in \mathbb{R}$ are learned routing parameters
+    \item $\sigma(\cdot)$ denotes the sigmoid function, ensuring $\lambda(x) \in (0, 1)$
+\end{itemize}
+
+The final prediction is a mixture:
+
+\begin{equation}
+\hat{y}(x) = \lambda(x) \cdot s_{\text{lex}}(x) + (1 - \lambda(x)) \cdot s_{\text{trans}}(x)
+\label{eq:mixture}
+\end{equation}
+
+This routing is learned jointly with all other model parameters using cross-entropy loss. The key insight is domain-adaptive: structured, explicit text benefits more from lexicon (high $\lambda$); informal, contextual text benefits more from transformer (low $\lambda$).
+
+\subsection{Training Procedure}
+
+\subsubsection{Initialization}
+
+\begin{enumerate}
+    \item Train lexicon weights $w_i$ using logistic regression on the training set.
+    \item Initialize transformer using pretrained checkpoint (RoBERTa-base).
+    \item Initialize routing weights $\mathbf{w}$ as uniform (all samples equally weighted).
+\end{enumerate}
+
+\subsubsection{Optimization}
+
+We jointly optimize all components using cross-entropy loss:
+
+\begin{equation}
+\mathcal{L} = \sum_{(x_j, y_j) \in \mathcal{D}} \text{CrossEntropy}(\hat{y}_j, y_j) + \lambda_{\text{reg}} \|\mathbf{w}\|^2
+\label{eq:loss}
+\end{equation}
+
+Optimization strategy:
+\begin{itemize}
+    \item Batch size: 32
+    \item Optimizer: AdamW (learning rate $5 \times 10^{-5}$)
+    \item Regularization: $\lambda_{\text{reg}} = 0.01$ (prevent overfitting to either route)
+    \item Validation: 10-fold cross-validation on training set
+    \item Early stopping: patience = 3 epochs if validation F1 doesn't improve
+\end{itemize}
+
+\subsubsection{Hyperparameter Selection}
+
+Hyperparameters are selected via Bayesian optimization (Optuna) over 100 trials:
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Hyperparameter Search Space}
+\label{table:hyperparam_space}
+\begin{tabular}{l|c|l}
+\toprule
+\textbf{Parameter} & \textbf{Range} & \textbf{Selected} \\
+\midrule
+Learning Rate & $[1 \times 10^{-5}, 5 \times 10^{-4}]$ & $5 \times 10^{-5}$ \\
+Batch Size & [8, 32, 64] & 32 \\
+Dropout & [0.1, 0.5] & 0.3 \\
+Regularization $\lambda_{\text{reg}}$ & $[1 \times 10^{-3}, 0.1]$ & 0.01 \\
+Routing Threshold & [0.3, 0.7] & 0.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interpretability Design}
+
+The hybrid architecture preserves interpretability:
+
+\begin{enumerate}
+    \item \textbf{Per-Sample Routing:} For each input, we can inspect $\lambda(x)$ to understand whether the system routed to lexicon or transformer
+    \item \textbf{Feature Attribution:} Lexicon route explicitly reports which words and features contributed to scoring
+    \item \textbf{Attention Visualization:} Transformer route provides attention weights that show which tokens received highest relevance
+    \item \textbf{Fallback Mechanism:} If confidence is low, system can explain uncertainty by showing disagreement between routes
+\end{enumerate}
+
+Example explanation: ``POSITIVE: emoji +0.3, transformer 0.72, lexicon +0.4, routing 0.65 toward lexicon.''
+
+\subsection{Inference and Deployment}
+
+The trained system is deployed as follows:
+
+\begin{algorithm}[H]
+\caption{Inference Pipeline}
+\label{alg:inference}
+\begin{algorithmic}[1]
+    \Require{Input text $x$, trained model parameters}
+    \Ensure{Predicted sentiment $\hat{y}$, confidence $c$}
+    \State Preprocess $x$ using Algorithm~\ref{alg:preprocess}
+    \State Compute lexicon-route score $s_{\text{lex}}(x)$
+    \State Compute transformer-route score $s_{\text{transformer}}(x)$
+    \State Compute routing weight $\lambda(x)$ via Eq.~\ref{eq:routing}
+    \State Combine route scores using Eq.~\ref{eq:ensemble}
+    \State Derive confidence from prediction entropy
+    \State \textbf{return} $\hat{y}$, confidence $c$
+\end{algorithmic}
+\end{algorithm}
+
+Latency is dominated by transformer inference (23.6ms on CPU), with negligible overhead from routing (<0.1ms).
+
+\subsection{Theoretical Justification}
+
+The hybrid approach rests on three principles:
+
+\begin{enumerate}
+    \item \textbf{Domain-Adaptive Learning:} Not all domains are equally suited to transformers. Short, structured text (airline reviews) may benefit more from handcrafted features, while informal text (Twitter) benefits from learned patterns.
+    
+    \item \textbf{Robustness Through Diversity:} Combining lexicon and learned models provides robustness. If transformers fail (out-of-distribution input), lexicon can provide fallback; if lexicon fails, transformer provides recovery.
+    
+    \item \textbf{Efficiency at Interpretability Boundary:} By routing lighter samples to lexicon, the system reduces overall computational cost while maintaining accuracy. This is particularly valuable for resource-constrained deployment.
+\end{enumerate}
+
+This provides a clear engineering trade-off relative to simpler pure-transformer or pure-lexicon baselines.

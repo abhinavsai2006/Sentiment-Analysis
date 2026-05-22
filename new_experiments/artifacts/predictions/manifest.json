@@ -1,0 +1,15 @@
+{
+  "status": "unavailable",
+  "reason": "No reusable saved checkpoints or prediction caches were found in the workspace or D:\\hf_runs.",
+  "expected_schema": [
+    "dataset",
+    "model",
+    "seed",
+    "sample_index",
+    "y_true",
+    "y_pred",
+    "confidence_optional"
+  ],
+  "available_artifacts": [],
+  "missing_for_independent_recompute": true
+}

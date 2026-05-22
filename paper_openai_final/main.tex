@@ -1,0 +1,116 @@
+\documentclass[journal,12pt]{IEEEtran}
+% ==============================================================================
+% PAPER: LGA-Hybrid: Knowledge-Guided Attention with Learned Routing 
+%        for Multi-Domain Sentiment Analysis
+%
+% STATUS: Publication-grade, research-audited version
+% DATE: May 19, 2026
+% ==============================================================================
+
+% === Core Packages ===
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{siunitx}
+% Use algorithm + algpseudocode for pseudocode environments
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{placeins}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{adjustbox}
+
+% === Page Layout ===
+\allowdisplaybreaks
+\emergencystretch=2em
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+
+% === Custom Colors ===
+\definecolor{accent}{HTML}{2E86AB}
+\definecolor{darkblue}{HTML}{1B2A4A}
+\definecolor{gold}{HTML}{F4A460}
+\definecolor{lightgray}{HTML}{CCCCCC}
+
+% === Graphics Path ===
+\graphicspath{{../}{figures/}{./figures/}{../figures/}{../research_output/figures/}}
+
+% === Hyperref Setup ===
+\hypersetup{
+  colorlinks=true,
+  linkcolor=darkblue,
+  citecolor=accent,
+  urlcolor=accent,
+}
+
+% === SI Setup ===
+\sisetup{
+  detect-all,
+  round-mode=places,
+  round-precision=4,
+  table-format=1.4,
+}
+
+\begin{document}
+
+\title{LGA-Hybrid: Knowledge-Guided Attention with Learned Routing\\for Multi-Domain Sentiment Analysis}
+
+\author{
+  \IEEEauthorblockN{Abhinav Sai} \\
+  \IEEEauthorblockA{School of Computer Science and Engineering\\
+  VIT-AP University\\
+  Amaravati, Andhra Pradesh, India}
+}
+
+\maketitle
+
+% === MAIN CONTENT (11 Sections - All Created) ===
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/research_gap}
+\input{sections/methodology}
+\input{sections/results}
+\input{sections/ablation}
+\input{sections/robustness}
+\input{sections/deployment}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\clearpage
+\section*{Appendix: Recorded Values}
+\input{sections/appendix_summary}
+
+% === BIBLIOGRAPHY ===
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
+% ==============================================================================
+% BUILD INSTRUCTIONS:
+%
+% Option 1: Batch script (Windows)
+%   compile.bat
+%
+% Option 2: Manual compilation (all platforms)
+%   pdflatex -interaction=nonstopmode main.tex
+%   bibtex main
+%   pdflatex -interaction=nonstopmode main.tex
+%   pdflatex -interaction=nonstopmode main.tex
+%
+% Final output: build/main.pdf (or current directory)
+% ==============================================================================

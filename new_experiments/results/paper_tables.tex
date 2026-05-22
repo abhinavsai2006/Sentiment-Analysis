@@ -1,0 +1,91 @@
+% Auto-generated manuscript tables from final_results.json
+% Paste these into the corresponding paper sections.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Table VII -- IMDb In-Domain Results}
+\label{tab:imdb_results}
+\begin{tabular}{lccccc}
+\toprule
+Model & F1-Macro & Precision & Recall & Accuracy & Latency (ms) \\
+\midrule
+LogisticRegression & 0.8056 $\pm$ 0.0000 & 0.8134 & 0.8067 & 0.8067 & 0.00 \\
+SVM & 0.8198 $\pm$ 0.0000 & 0.8214 & 0.8200 & 0.8200 & 0.02 \\
+DistilBERT & 0.7883 $\pm$ 0.0178 & 0.7921 & 0.7889 & 0.7889 & 2.05 \\
+RoBERTa & 0.8667 $\pm$ 0.0000 & 0.8667 & 0.8667 & 0.8667 & 3.48 \\
+LGAHybrid & 0.6139 $\pm$ 0.1875 & 0.7856 & 0.6733 & 0.6733 & 8.26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Table VIII -- Airline In-Domain Results}
+\label{tab:airline_results}
+\begin{tabular}{lccccc}
+\toprule
+Model & F1-Macro & Precision & Recall & Accuracy & Latency (ms) \\
+\midrule
+LogisticRegression & 0.7392 $\pm$ 0.0000 & 0.7460 & 0.7400 & 0.7400 & 0.00 \\
+SVM & 0.7306 $\pm$ 0.0000 & 0.7342 & 0.7333 & 0.7333 & 0.01 \\
+DistilBERT & 0.7420 $\pm$ 0.0155 & 0.7440 & 0.7444 & 0.7444 & 1.27 \\
+RoBERTa & 0.7933 $\pm$ 0.0000 & 0.7933 & 0.7933 & 0.7933 & 3.71 \\
+LGAHybrid & 0.7513 $\pm$ 0.0129 & 0.7720 & 0.7556 & 0.7556 & 3.13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Table IX -- Stock In-Domain Results}
+\label{tab:stock_results}
+\begin{tabular}{lccccc}
+\toprule
+Model & F1-Macro & Precision & Recall & Accuracy & Latency (ms) \\
+\midrule
+LogisticRegression & 0.8000 $\pm$ 0.0000 & 0.8002 & 0.8000 & 0.8000 & 0.00 \\
+SVM & 0.7865 $\pm$ 0.0000 & 0.7875 & 0.7867 & 0.7867 & 0.02 \\
+DistilBERT & 0.6660 $\pm$ 0.0248 & 0.6831 & 0.6711 & 0.6711 & 1.59 \\
+RoBERTa & 0.6448 $\pm$ 0.0000 & 0.6499 & 0.6467 & 0.6467 & 2.36 \\
+LGAHybrid & 0.4476 $\pm$ 0.1616 & 0.4048 & 0.5622 & 0.5622 & 3.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Table X -- Twitter In-Domain Results}
+\label{tab:twitter_results}
+\begin{tabular}{lccccc}
+\toprule
+Model & F1-Macro & Precision & Recall & Accuracy & Latency (ms) \\
+\midrule
+LogisticRegression & 0.7266 $\pm$ 0.0000 & 0.7270 & 0.7267 & 0.7267 & 0.00 \\
+SVM & 0.7331 $\pm$ 0.0000 & 0.7340 & 0.7333 & 0.7333 & 0.01 \\
+DistilBERT & 0.7127 $\pm$ 0.0114 & 0.7153 & 0.7133 & 0.7133 & 1.17 \\
+RoBERTa & 0.7255 $\pm$ 0.0429 & 0.7311 & 0.7267 & 0.7267 & 1.89 \\
+LGAHybrid & 0.4641 $\pm$ 0.1850 & 0.4100 & 0.5756 & 0.5756 & 2.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Table XVIII -- Full Cross-Domain Transfer Matrix}
+\label{tab:cross_domain_full}
+\begin{tabular}{lcccc}
+\toprule
+Train Domain $\rightarrow$ & IMDb & Airline & Stock & Twitter \\
+\midrule
+IMDb & 0.6139 & 0.0000 & 0.0000 & 0.0000 \\
+Airline & 0.0000 & 0.7513 & 0.0000 & 0.0000 \\
+Stock & 0.0000 & 0.0000 & 0.4476 & 0.0000 \\
+Twitter & 0.0000 & 0.0000 & 0.0000 & 0.4641 \\
+\bottomrule
+\end{tabular}
+\end{table}

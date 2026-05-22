@@ -1,0 +1,126 @@
+# Implementation Plan
+
+- [x] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - LaTeX Figure Width Overflow Detection
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate the bug exists
+  - **Scoped PBT Approach**: Scope the property to the three concrete failing figures (fig1, fig2, fig4)
+  - Test implementation details from Bug Condition in design:
+    - Compile main.tex with UNFIXED figures and capture LaTeX log output
+    - Check for overfull hbox warnings in fig4_preprocessing.tex (expect 833.66pt too wide)
+    - Verify fig1_architecture.tex arrows positioned incorrectly (below boxes instead of at edges)
+    - Verify sparse_hybrid_ensemble.tex renders too small (below readability threshold)
+    - Measure actual figure widths and compare against \columnwidth (~246pt)
+  - The test assertions should match the Expected Behavior Properties from design:
+    - Assert fig4 produces overfull hbox warning (will fail on unfixed code)
+    - Assert fig1 arrows are misaligned (will fail on unfixed code)
+    - Assert fig2 size is below threshold (will fail on unfixed code)
+  - Run test on UNFIXED code
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found to understand root cause:
+    - Record exact overfull hbox warning text for fig4
+    - Capture screenshot or measurement of fig1 arrow misalignment
+    - Measure and record fig2 rendered dimensions
+  - Mark task complete when test is written, run, and failure is documented
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
+
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Styling and Component Visibility Preservation
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED code for non-buggy inputs:
+    - Verify all figures use figures_common.tex style definitions (fonts, colors, line widths, rounded corners)
+    - Verify fig1 displays all 15 components with correct labels
+    - Verify fig2 displays all 11 components with correct labels
+    - Verify fig4 displays all 9 preprocessing steps in sequence
+    - Verify grayscale fills (black!6, black!8, black!12) are used consistently
+    - Verify main.tex compiles successfully producing complete PDF
+    - Verify other figures (not fig1, fig2, fig4) are unaffected
+  - Write property-based tests capturing observed behavior patterns from Preservation Requirements:
+    - Test that all figures continue using common style definitions
+    - Test that all component labels remain visible and identical
+    - Test that grayscale color scheme is preserved
+    - Test that aspect ratios are maintained with adjustbox/resizebox
+    - Test that TikZ positioning libraries continue to function
+    - Test that document compilation succeeds
+  - Property-based testing generates many test cases for stronger guarantees
+  - Run tests on UNFIXED code
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
+
+- [x] 3. Fix LaTeX figure overlapping and formatting issues
+
+  - [x] 3.1 Fix Fig4 preprocessing pipeline width overflow
+    - Reduce horizontal node spacing from `right=18mm of` to `right=8mm of` for all node positioning
+    - Reduce minimum node width from `minimum width=20mm` to `minimum width=16mm` in ppstep style
+    - Adjust node distance from `node distance=10mm and 12mm` to `node distance=8mm and 8mm`
+    - Wrap tikzpicture in `\begin{adjustbox}{max width=\columnwidth}...\end{adjustbox}` for automatic scaling
+    - Verify all 9 preprocessing steps remain visible with correct labels
+    - _Bug_Condition: isBugCondition(fig4) where fig4.totalWidth > \columnwidth (833.66pt too wide)_
+    - _Expected_Behavior: fig4 compiles without overfull hbox warnings and fits within \columnwidth_
+    - _Preservation: All 9 preprocessing steps visible, grayscale styling preserved, figures_common.tex styles maintained_
+    - _Requirements: 1.1, 1.4, 1.5, 1.7, 2.1, 2.4, 2.5, 2.7, 2.8, 3.1, 3.4, 3.5, 3.6, 3.7_
+
+  - [x] 3.2 Fix Fig1 architecture arrow positioning and annotations
+    - Fix arrow anchor points by explicitly specifying `.east` and `.west` anchors for all horizontal connections
+    - Change `(trans) -- (mha)` to `(trans.east) -- (mha.west)` for within-branch flows
+    - Adjust elbow connector calculations using intermediate coordinates for confidence-to-router connections
+    - Reposition text annotations from `right=0mm of lga, anchor=west` to `below=1mm of lga, anchor=north`
+    - Verify background group fit with `inner sep=3mm` instead of `inner sep=5mm` if needed
+    - Verify all 15 components remain visible with correct labels
+    - _Bug_Condition: isBugCondition(fig1) where fig1.arrowsPositionedIncorrectly OR fig1.annotationsOverlap_
+    - _Expected_Behavior: arrows properly aligned connecting box edges, annotations positioned without overlaps_
+    - _Preservation: All 15 components visible, grayscale styling preserved, figures_common.tex styles maintained_
+    - _Requirements: 1.2, 1.6, 2.2, 2.6, 3.1, 3.2, 3.5, 3.6, 3.7, 3.8_
+
+  - [x] 3.3 Fix Fig2 sparse hybrid ensemble sizing
+    - Increase node dimensions from `minimum width=1.6cm` to `minimum width=2.0cm`
+    - Increase node height from `minimum height=0.6cm` to `minimum height=0.8cm`
+    - Increase node distance from `node distance=1.5cm` to `node distance=1.8cm`
+    - Upgrade font size from `font=\scriptsize` to `font=\footnotesize` in node style
+    - Adjust arrow label font from `font=\tiny` to `font=\scriptsize`
+    - Verify adjustbox scaling with `max width=\columnwidth` preserves aspect ratio
+    - Verify all 11 components remain visible with correct labels
+    - _Bug_Condition: isBugCondition(fig2) where fig2.rendersTooSmall_
+    - _Expected_Behavior: figure renders at appropriate readable size within \columnwidth_
+    - _Preservation: All 11 components visible, grayscale styling preserved, figures_common.tex styles maintained_
+    - _Requirements: 1.3, 2.3, 3.1, 3.3, 3.5, 3.6, 3.7_
+
+  - [x] 3.4 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - LaTeX Figures Fit Within Column Width
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1:
+      - Compile main.tex with FIXED figures and capture LaTeX log
+      - Verify fig4 produces NO overfull hbox warnings
+      - Verify fig1 arrows are properly aligned at box edges
+      - Verify fig2 renders at appropriate readable size
+      - Measure figure widths and confirm all ≤ \columnwidth
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
+
+  - [x] 3.5 Verify preservation tests still pass
+    - **Property 2: Preservation** - Styling and Component Visibility Preserved
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2:
+      - Verify all figures use figures_common.tex style definitions
+      - Verify fig1 displays all 15 components with correct labels
+      - Verify fig2 displays all 11 components with correct labels
+      - Verify fig4 displays all 9 preprocessing steps in sequence
+      - Verify grayscale fills are preserved
+      - Verify main.tex compiles successfully
+      - Verify other figures remain unaffected
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm all tests still pass after fix (no regressions)
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - Compile main.tex and verify zero overfull hbox warnings in LaTeX log
+  - Visually inspect PDF to confirm all three figures (fig1, fig2, fig4) display correctly
+  - Verify no overlap with tables or surrounding content
+  - Verify all component labels are readable and correctly positioned
+  - Verify document produces complete PDF output
+  - Ask the user if questions arise

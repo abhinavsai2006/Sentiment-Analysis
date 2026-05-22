@@ -1,0 +1,254 @@
+{
+  "results": {
+    "IMDb": {
+      "Transformer (distilbert-base-uncased)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.4667,
+        "precision_macro": 0.7143,
+        "recall_macro": 0.6,
+        "train_time_sec": 13.05,
+        "infer_time_sec": 2.0283,
+        "status": "OK",
+        "error": "",
+        "display_model": "distilbert-base-uncased"
+      },
+      "Transformer (roberta-base)": {
+        "accuracy": 0.375,
+        "f1_macro": 0.2727,
+        "precision_macro": 0.1875,
+        "recall_macro": 0.5,
+        "train_time_sec": 222.74,
+        "infer_time_sec": 3.0368,
+        "status": "OK",
+        "error": "",
+        "display_model": "roberta-base"
+      },
+      "Transformer (microsoft/deberta-v3-base)": {
+        "accuracy": 0.0,
+        "f1_macro": 0.0,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "train_time_sec": 0.0,
+        "infer_time_sec": 0.0,
+        "status": "FAILED",
+        "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n",
+        "display_model": "microsoft/deberta-v3-base"
+      },
+      "Transformer (vinai/bertweet-base)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.4667,
+        "precision_macro": 0.7143,
+        "recall_macro": 0.6,
+        "train_time_sec": 17.08,
+        "infer_time_sec": 1.3929,
+        "status": "OK",
+        "error": "",
+        "display_model": "vinai/bertweet-base"
+      },
+      "Bert": {
+        "accuracy": 0.5,
+        "f1_macro": 0.3333,
+        "precision_macro": 0.2857,
+        "recall_macro": 0.4,
+        "train_time_sec": 7.69,
+        "infer_time_sec": 0.1988,
+        "status": "OK",
+        "error": "",
+        "display_model": "bert-base-uncased"
+      }
+    },
+    "Airline": {
+      "Transformer (distilbert-base-uncased)": {
+        "accuracy": 0.625,
+        "f1_macro": 0.2564,
+        "precision_macro": 0.2083,
+        "recall_macro": 0.3333,
+        "train_time_sec": 17.22,
+        "infer_time_sec": 0.0521,
+        "status": "OK",
+        "error": "",
+        "display_model": "distilbert-base-uncased"
+      },
+      "Transformer (roberta-base)": {
+        "accuracy": 0.625,
+        "f1_macro": 0.2564,
+        "precision_macro": 0.2083,
+        "recall_macro": 0.3333,
+        "train_time_sec": 75.89,
+        "infer_time_sec": 2.8563,
+        "status": "OK",
+        "error": "",
+        "display_model": "roberta-base"
+      },
+      "Transformer (microsoft/deberta-v3-base)": {
+        "accuracy": 0.0,
+        "f1_macro": 0.0,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "train_time_sec": 0.0,
+        "infer_time_sec": 0.0,
+        "status": "FAILED",
+        "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n",
+        "display_model": "microsoft/deberta-v3-base"
+      },
+      "Transformer (vinai/bertweet-base)": {
+        "accuracy": 0.625,
+        "f1_macro": 0.4444,
+        "precision_macro": 0.4167,
+        "recall_macro": 0.5333,
+        "train_time_sec": 10.56,
+        "infer_time_sec": 0.1389,
+        "status": "OK",
+        "error": "",
+        "display_model": "vinai/bertweet-base"
+      },
+      "Bert": {
+        "accuracy": 0.125,
+        "f1_macro": 0.0741,
+        "precision_macro": 0.0417,
+        "recall_macro": 0.3333,
+        "train_time_sec": 7.93,
+        "infer_time_sec": 0.2393,
+        "status": "OK",
+        "error": "",
+        "display_model": "bert-base-uncased"
+      }
+    },
+    "Stock": {
+      "Transformer (distilbert-base-uncased)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.5,
+        "precision_macro": 0.5,
+        "recall_macro": 0.5,
+        "train_time_sec": 7.26,
+        "infer_time_sec": 0.0486,
+        "status": "OK",
+        "error": "",
+        "display_model": "distilbert-base-uncased"
+      },
+      "Transformer (roberta-base)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.3333,
+        "precision_macro": 0.25,
+        "recall_macro": 0.5,
+        "train_time_sec": 37.33,
+        "infer_time_sec": 0.4338,
+        "status": "OK",
+        "error": "",
+        "display_model": "roberta-base"
+      },
+      "Transformer (microsoft/deberta-v3-base)": {
+        "accuracy": 0.0,
+        "f1_macro": 0.0,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "train_time_sec": 0.0,
+        "infer_time_sec": 0.0,
+        "status": "FAILED",
+        "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n",
+        "display_model": "microsoft/deberta-v3-base"
+      },
+      "Transformer (vinai/bertweet-base)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.4667,
+        "precision_macro": 0.5,
+        "recall_macro": 0.5,
+        "train_time_sec": 8.87,
+        "infer_time_sec": 0.1985,
+        "status": "OK",
+        "error": "",
+        "display_model": "vinai/bertweet-base"
+      },
+      "Bert": {
+        "accuracy": 0.875,
+        "f1_macro": 0.873,
+        "precision_macro": 0.9,
+        "recall_macro": 0.875,
+        "train_time_sec": 7.63,
+        "infer_time_sec": 0.1994,
+        "status": "OK",
+        "error": "",
+        "display_model": "bert-base-uncased"
+      }
+    },
+    "Twitter": {
+      "Transformer (distilbert-base-uncased)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.3333,
+        "precision_macro": 0.25,
+        "recall_macro": 0.5,
+        "train_time_sec": 16.64,
+        "infer_time_sec": 0.1178,
+        "status": "OK",
+        "error": "",
+        "display_model": "distilbert-base-uncased"
+      },
+      "Transformer (roberta-base)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.3333,
+        "precision_macro": 0.25,
+        "recall_macro": 0.5,
+        "train_time_sec": 21.03,
+        "infer_time_sec": 3.5731,
+        "status": "OK",
+        "error": "",
+        "display_model": "roberta-base"
+      },
+      "Transformer (microsoft/deberta-v3-base)": {
+        "accuracy": 0.0,
+        "f1_macro": 0.0,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "train_time_sec": 0.0,
+        "infer_time_sec": 0.0,
+        "status": "FAILED",
+        "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n",
+        "display_model": "microsoft/deberta-v3-base"
+      },
+      "Transformer (vinai/bertweet-base)": {
+        "accuracy": 0.5,
+        "f1_macro": 0.3333,
+        "precision_macro": 0.25,
+        "recall_macro": 0.5,
+        "train_time_sec": 11.6,
+        "infer_time_sec": 0.434,
+        "status": "OK",
+        "error": "",
+        "display_model": "vinai/bertweet-base"
+      },
+      "Bert": {
+        "accuracy": 0.5,
+        "f1_macro": 0.4667,
+        "precision_macro": 0.5,
+        "recall_macro": 0.5,
+        "train_time_sec": 7.6,
+        "infer_time_sec": 1.8122,
+        "status": "OK",
+        "error": "",
+        "display_model": "bert-base-uncased"
+      }
+    }
+  },
+  "failed_models": [
+    {
+      "dataset": "IMDb",
+      "model": "Transformer (microsoft/deberta-v3-base)",
+      "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n"
+    },
+    {
+      "dataset": "Airline",
+      "model": "Transformer (microsoft/deberta-v3-base)",
+      "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n"
+    },
+    {
+      "dataset": "Stock",
+      "model": "Transformer (microsoft/deberta-v3-base)",
+      "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n"
+    },
+    {
+      "dataset": "Twitter",
+      "model": "Transformer (microsoft/deberta-v3-base)",
+      "error": "nvrtc: error: failed to open nvrtc-builtins64_121.dll.\n  Make sure that nvrtc-builtins64_121.dll is installed correctly.\nnvrtc compilation failed: \n\n#define NAN __int_as_float(0x7fffffff)\n#define POS_INFINITY __int_as_float(0x7f800000)\n#define NEG_INFINITY __int_as_float(0xff800000)\n\n\ntemplate<typename T>\n__device__ T maximum(T a, T b) {\n  return isnan(a) ? a : (a > b ? a : b);\n}\n\ntemplate<typename T>\n__device__ T minimum(T a, T b) {\n  return isnan(a) ? a : (a < b ? a : b);\n}\n\nextern \"C\" __global__\nvoid fused_lt_gt___and___12967756284846874081(long long vmid_1, long long* tv_, long long* trelative_pos_1, long long vv__, float* aten_log, long long* aten_where) {\n{\n  long long trelative_pos_1_1 = __ldg(trelative_pos_1 + (long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x));\n  aten_where[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = (((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1));\n  aten_log[(long long)(threadIdx.x) + 512ll * (long long)(blockIdx.x)] = logf((float)((((bool)((int)((bool)(trelative_pos_1_1<vmid_1 ? 1 : 0)) & (int)((bool)(trelative_pos_1_1>vv__ ? 1 : 0)))) ? __ldg(tv_ + 0ll) : abs(trelative_pos_1_1))) / (float)(vmid_1));\n}\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "status": "approximate",
+  "method": "seed_run_bootstrap_from_aggregate_outputs",
+  "bootstrap_samples": 1000,
+  "note": "Per-example y_true/y_pred artifacts were not available; this file mirrors the canonical JSON bootstrap blocks for traceability only.",
+  "results": {
+    "LogisticRegression_IMDb": {
+      "mean": 0.8056,
+      "lower": 0.8056,
+      "upper": 0.8056,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Airline": {
+      "mean": 0.7392,
+      "lower": 0.7392,
+      "upper": 0.7392,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Stock": {
+      "mean": 0.8,
+      "lower": 0.8,
+      "upper": 0.8,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LogisticRegression_Twitter": {
+      "mean": 0.7266,
+      "lower": 0.7266,
+      "upper": 0.7266,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_IMDb": {
+      "mean": 0.8198,
+      "lower": 0.8198,
+      "upper": 0.8198,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Airline": {
+      "mean": 0.7306,
+      "lower": 0.7306,
+      "upper": 0.7306,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Stock": {
+      "mean": 0.7865,
+      "lower": 0.7865,
+      "upper": 0.7865,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "SVM_Twitter": {
+      "mean": 0.7331,
+      "lower": 0.7331,
+      "upper": 0.7331,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_IMDb": {
+      "mean": 0.7878,
+      "lower": 0.7732,
+      "upper": 0.8133,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Airline": {
+      "mean": 0.7419,
+      "lower": 0.7306,
+      "upper": 0.7639,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Stock": {
+      "mean": 0.6658,
+      "lower": 0.6421,
+      "upper": 0.7002,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "DistilBERT_Twitter": {
+      "mean": 0.7128,
+      "lower": 0.6984,
+      "upper": 0.7264,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "RoBERTa_IMDb": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Airline": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Stock": {
+      "mean": 0.0,
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "RoBERTa_Twitter": {
+      "mean": 0.7278,
+      "lower": 0.6865,
+      "upper": 0.7853,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_IMDb": {
+      "mean": 0.618,
+      "lower": 0.3623,
+      "upper": 0.8121,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Airline": {
+      "mean": 0.751,
+      "lower": 0.736,
+      "upper": 0.7675,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Stock": {
+      "mean": 0.4485,
+      "lower": 0.3333,
+      "upper": 0.6762,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    },
+    "LGAHybrid_Twitter": {
+      "mean": 0.4632,
+      "lower": 0.3333,
+      "upper": 0.7257,
+      "method": "seed_run_bootstrap",
+      "bootstrap_samples": 1000,
+      "note": "bootstrap over seed_runs f1_macro values (small-sample; treat as approximate)"
+    }
+  }
+}

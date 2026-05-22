@@ -1,0 +1,162 @@
+\section{Research Gap and Positioning}
+\label{sec:research_gap}
+
+Related work has explored transformers, lexicon-based methods, and ensembles in isolation. What is still missing is a deployment-aware design that treats latency, memory, interpretability, and domain shift as joint constraints rather than afterthoughts.
+
+\subsection{The Gap}
+
+The literature still tends to split into separate silos:
+
+\begin{enumerate}
+    \item \textbf{Transformer-Focused Research:} Optimizes for accuracy on standardized benchmarks such as GLUE or SQuAD and often assumes abundant compute, relaxed latency constraints, and little need for transparency.
+    
+    \item \textbf{Lexicon-Based Work:} Prioritizes interpretability and efficiency, but usually depends on hand-built domain resources and degrades when language is informal or shifting.
+    
+    \item \textbf{Ensemble Research:} Combines predictors after they are trained separately, which can help robustness but often misses opportunities for joint optimization or sample-specific selection.
+    
+    \item \textbf{Domain Adaptation:} Tries to correct distribution shift with a uniform model, but often treats all domains as variants of the same problem even when their best architectures differ.
+\end{enumerate}
+
+\subsection{Our Positioning}
+
+LGA-Hybrid occupies a slightly different position.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Research Gap Analysis}
+\label{table:research_gap}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Aspect} & \textbf{Transformer Work} & \textbf{Lexicon Work} & \textbf{Ensemble Work} & \textbf{LGA-Hybrid} \\
+\midrule
+Primary Goal & Accuracy & Interpretability & Robustness & Practical Trade-offs \\
+Assumes & GPU Budget & Domain Lexicon & Model Independence & Joint Optimization \\
+Typical Context & Research & Domain Expert & ML Pipeline & Production \\
+\midrule
+Optimize For & Single Metric & Simplicity & Ensemble Diversity & Multiple Constraints \\
+Report & SOTA Score & Rules Learned & Ensemble Performance & Comprehensive Eval \\
+\midrule
+Audience & Researchers & Practitioners & ML Practitioners & Production Engineers \\
+Real-World Fit & Poor & Moderate & Good & Mixed \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Where the Contribution Lies}
+
+\subsubsection{Instance-Specific Routing}
+
+Most ensemble baselines combine models uniformly, for example by averaging predictions. We instead use a sample-dependent router:
+
+\begin{align}
+\hat{y}_{\text{uniform}} &= \tfrac{1}{2}\left(f_1(x) + f_2(x)\right), \\
+\hat{y}_{\text{hybrid}} &= \lambda(x)f_1(x) + \left(1-\lambda(x)\right)f_2(x), \\
+\lambda(x) &\in [0,1].
+\end{align}
+
+That choice lets the system treat simple and ambiguous samples differently instead of forcing the same mixture everywhere.
+
+\subsubsection{Knowledge-Guided Attention}
+
+We inject lexicon signals into transformer attention:
+
+\begin{align}
+\mathbf{h}_{i,\text{std}}^{(t)} &= \text{Attention}(\mathbf{Q}^{(t)}, \mathbf{K}^{(t)}, \mathbf{V}^{(t)}), \\
+\mathbf{h}_{i,\text{LGA}}^{(t)} &= \text{Attention}(\mathbf{Q}^{(t)}, \mathbf{K}^{(t)}\odot\mathbf{g}_i, \mathbf{V}^{(t)}).
+\end{align}
+
+This nudges attention toward linguistically meaningful tokens and keeps the learned representation tied to a human-interpretable signal.
+
+\subsubsection{Domain-Adaptive Routing}
+
+Rather than assuming one model fits all domains, we learn domain-specific routing weights:
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Domain-Specific Learned Routing Weights}
+\label{table:routing_weights}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Domain} & \textbf{Learned $\lambda$} & \textbf{Interpretation} \\
+\midrule
+IMDb (Formal) & 0.65 & Moderate lexicon reliance \\
+Airline (Structured) & 0.70 & High lexicon reliance \\
+Stock (Numeric) & 0.45 & Balanced hybrid \\
+Twitter (Informal) & 0.35 & Low lexicon reliance \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The practical point is that the same sentiment pipeline should not be expected to use the same balance in every domain.
+
+\subsection{Why This Gap Matters}
+
+\subsubsection{For Industry}
+
+Production sentiment systems are rarely judged on accuracy alone. Latency, memory, and interpretability usually matter as much as leaderboard score, which creates a gap between benchmark-centric research and deployable practice.
+
+\begin{itemize}
+    \item Companies unable to deploy research-grade models because they are too slow or too expensive
+    \item Practitioners falling back to older methods such as SVMs and bag-of-words
+    \item Missed opportunities for hybrid systems that balance accuracy with operational cost
+\end{itemize}
+
+\subsubsection{For Research}
+
+The same gap also creates blind spots in the literature:
+
+\begin{itemize}
+    \item Ablations often do not isolate the router contribution
+    \item Cross-domain transfer is usually studied for uniform models rather than hybrid ones
+    \item Trade-offs between accuracy and deployment cost are still underreported
+\end{itemize}
+
+\subsection{How We Address This Gap}
+
+\begin{enumerate}
+    \item \textbf{Systematic Trade-off Analysis:} Report accuracy, latency, memory, and interpretability together instead of focusing on one metric.
+    
+    \item \textbf{Domain-Aware Design:} Let routing weights adapt to the domain rather than fixing one global balance.
+    
+    \item \textbf{Ablation Quantification:} Separate lexicon, attention, and routing effects so their contributions are visible.
+    
+    \item \textbf{Production Constraints:} Build the system with latency, memory, and interpretability budgets in mind.
+    
+    \item \textbf{Realistic Evaluation:} Report failed experiments and limitations as part of the result, not as hidden implementation detail.
+\end{enumerate}
+
+\subsection{Expected Limitations of This Approach}
+
+We are explicit that the contribution is primarily engineering rather than methodological:
+
+\begin{itemize}
+    \item \textbf{Incremental Novelty:} The paper combines existing techniques rather than inventing a new family of models.
+    
+    \item \textbf{Task-Specific:} The evaluation is on sentiment analysis, so transfer to other NLP tasks remains open.
+    
+    \item \textbf{No Formal Guarantees:} The router is learned from data, so there is no theorem guaranteeing when it will help.
+\end{itemize}
+
+For researchers seeking methodological novelty, the work is incremental. For practitioners, it provides implementation-oriented evidence about what a hybrid design can buy in practice.
+
+\subsection{Connection to Broader Trends}
+
+The paper also aligns with a broader shift in the literature:
+
+\begin{enumerate}
+    \item \textbf{Bigger Models Aren't Always Better:} Recent work on DistilBERT, TinyBERT, and related systems shows that model size alone does not determine usefulness. Hybrid approaches fit this trend.
+    
+    \item \textbf{Interpretability Matters:} Regulatory and operational settings increasingly demand explanations, which is one reason hybrid systems remain attractive.
+    
+    \item \textbf{Deployment is Undervalued:} Research often optimizes for leaderboard position, while deployment teams care about latency, cost, and robustness as well.
+    
+    \item \textbf{Multiple Constraints are Real:} Practical optimization usually means balancing several objectives rather than maximizing a single score.
+\end{enumerate}
+
+Overall, the paper argues that sentiment analysis research should broaden its evaluation criteria and take deployment-aware system design more seriously.

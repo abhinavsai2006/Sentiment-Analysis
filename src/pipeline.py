@@ -29,10 +29,12 @@ Usage:
 import os
 import sys
 import time
+import traceback
 import warnings
 import argparse
 import numpy as np
 import pandas as pd
+import json
 from datetime import datetime
 from sklearn.model_selection import train_test_split
 
@@ -40,6 +42,37 @@ warnings.filterwarnings("ignore")
 
 # ── Resolve project root (parent of src/) ──
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+from runtime import configure_utf8_stdio
+configure_utf8_stdio()
+
+
+def print_runtime_environment():
+    """Log interpreter and CUDA state before heavy jobs (mandatory for GPU runs)."""
+    try:
+        import torch
+        apply_gpu_stability_bootstrap()
+        print("\n  ── Runtime environment ──")
+        print(f"  sys.executable: {sys.executable}")
+        print(f"  torch version:  {torch.__version__}")
+        print(f"  CUDA available: {torch.cuda.is_available()}")
+        cv = getattr(torch.version, "cuda", None)
+        if cv:
+            print(f"  torch CUDA:     {cv}")
+        if torch.cuda.is_available():
+            print(f"  GPU name:       {torch.cuda.get_device_name(0)}")
+            props = torch.cuda.get_device_properties(0)
+            print(f"  VRAM (GB):      {round(props.total_memory / (1024 ** 3), 3)}")
+        print_startup_cuda_diagnostics()
+        print(f"  GPU safe profile (auto ≤4.25GiB or RESEARCH_SAFE_MODE): {research_gpu_safe_profile()}")
+        print("  Tip: reduce Electron/Cursor GPU use during training (disable GPU acceleration in")
+        print("  app settings) so the RTX 3050 Laptop stack stays stable.")
+        print("  ──────────────────────────\n")
+    except Exception as exc:
+        print(f"  [CUDA STARTUP ERROR] {exc!r}")
+        traceback.print_exc()
+        raise
+
 
 # Local modules
 from sentiment_lexicon import get_combined_lexicon, get_emoji_lexicon
@@ -50,13 +83,25 @@ from evaluation import (
     AblationStudy, CrossDomainEvaluator, ErrorAnalyzer,
     generate_full_comparison_table, get_deployment_strategy, _quick_metrics,
 )
+from gpu_utils import (
+    append_gpu_log,
+    benchmark_torch_inference,
+    get_gpu_info,
+    apply_gpu_stability_bootstrap,
+    print_startup_cuda_diagnostics,
+    research_gpu_safe_profile,
+)
+from advanced_statistics import bootstrap_all_metrics
+from baselines import baselines_comparison_table, run_all_baselines
+from cross_domain import robustness_evaluation
+from journal_report import JournalReportGenerator
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Dataset Loaders
 # ──────────────────────────────────────────────────────────────────────────────
 
-def load_imdb(max_samples=10000):
+def load_imdb(max_samples=None):
     """Load IMDb Movie Reviews dataset."""
     path = os.path.join(PROJECT_ROOT, "datasets", "sentiment", "Imdb Analysis", "data", "IMDB Dataset.csv")
     if not os.path.exists(path):
@@ -67,7 +112,7 @@ def load_imdb(max_samples=10000):
     df = df.dropna(subset=["review", "sentiment"])
 
     # Sample for speed
-    if len(df) > max_samples:
+    if max_samples is not None and max_samples > 0 and len(df) > max_samples:
         df = df.sample(n=max_samples, random_state=42)
 
     texts = df["review"].astype(str).tolist()
@@ -77,7 +122,7 @@ def load_imdb(max_samples=10000):
     return texts, labels
 
 
-def load_airline(max_samples=10000):
+def load_airline(max_samples=None):
     """Load Airline Sentiment / Twitter dataset."""
     path = os.path.join(PROJECT_ROOT, "datasets", "sentiment", "Airline Sentiment Analysis", "data", "Tweets.csv")
     if not os.path.exists(path):
@@ -87,7 +132,7 @@ def load_airline(max_samples=10000):
     df = pd.read_csv(path)
     df = df.dropna(subset=["text", "airline_sentiment"])
 
-    if len(df) > max_samples:
+    if max_samples is not None and max_samples > 0 and len(df) > max_samples:
         df = df.sample(n=max_samples, random_state=42)
 
     label_map = {"positive": 1, "negative": -1, "neutral": 0}
@@ -98,7 +143,7 @@ def load_airline(max_samples=10000):
     return texts, labels
 
 
-def load_stock(max_samples=10000):
+def load_stock(max_samples=None):
     """Load Stock Sentiment dataset."""
     path = os.path.join(PROJECT_ROOT, "datasets", "sentiment", "Stock Sentiment Analysis", "data", "stock_data.csv")
     if not os.path.exists(path):
@@ -110,7 +155,7 @@ def load_stock(max_samples=10000):
     label_col = "Sentiment" if "Sentiment" in df.columns else df.columns[-1]
 
     df = df.dropna(subset=[text_col, label_col])
-    if len(df) > max_samples:
+    if max_samples is not None and max_samples > 0 and len(df) > max_samples:
         df = df.sample(n=max_samples, random_state=42)
 
     texts = df[text_col].astype(str).tolist()
@@ -123,7 +168,7 @@ def load_stock(max_samples=10000):
     return texts, labels
 
 
-def load_twitter_large(max_samples=10000):
+def load_twitter_large(max_samples=None):
     """Load large Twitter Sentiment dataset (Sentiment140)."""
     path = os.path.join(PROJECT_ROOT, "datasets", "sentiment", "Twitter Analysis", "data", "training.1600000.processed.noemoticon.csv")
     if not os.path.exists(path):
@@ -135,7 +180,7 @@ def load_twitter_large(max_samples=10000):
     df = pd.read_csv(path, encoding="latin-1", header=None, names=col_names)
     df = df.dropna(subset=["text", "target"])
 
-    if len(df) > max_samples:
+    if max_samples is not None and max_samples > 0 and len(df) > max_samples:
         df = df.sample(n=max_samples, random_state=42)
 
     # target: 0=negative, 4=positive
@@ -166,7 +211,7 @@ def evaluate_rule_based(texts, labels, dataset_name):
     # Choose domain extensions based on dataset
     domain_map = {
         "imdb": ["movie"],
-        "airline": ["twitter"],
+        "airline": ["airline", "twitter"],
         "stock": ["finance"],
         "twitter": ["twitter"],
     }
@@ -216,14 +261,24 @@ def evaluate_rule_based(texts, labels, dataset_name):
 # ──────────────────────────────────────────────────────────────────────────────
 
 def run_ml_comparison(texts, labels, dataset_name, include_dl=False,
-                      feature_selection='chi2', feature_k=10000):
+                      feature_selection='chi2', feature_k=10000, full_training=False):
     """Run all ML models on the dataset with feature selection."""
+    if full_training:
+        os.environ["RESEARCH_FULL_TRAINING"] = "1"
     print(f"\n  🤖 Running ML Model Comparison on {dataset_name}...")
     print(f"     Feature Selection: method={feature_selection}, k={feature_k}")
+    print(f"     Full training:     {full_training} (RESEARCH_FULL_TRAINING env)")
 
     X_train, X_test, y_train, y_test = train_test_split(
         texts, labels, test_size=0.2, random_state=42, stratify=labels
     )
+
+    # Sanity Check: Leakage Detection (Phase 6 requirement)
+    overlap = set(X_train).intersection(set(X_test))
+    if len(overlap) > 0:
+        print(f"  🚨 [METRIC SANITY] Data leakage detected! {len(overlap)} overlapping samples found.")
+    else:
+        print("  ✅ [METRIC SANITY] Zero train/test overlap detected (No Leakage).")
 
     # Preprocess for TF-IDF (negation compounds)
     print("  🔧 Applying research-grade preprocessing for TF-IDF...")
@@ -239,6 +294,7 @@ def run_ml_comparison(texts, labels, dataset_name, include_dl=False,
         X_train, y_train, X_test, y_test,
         tfidf_texts_train=tfidf_train,
         tfidf_texts_test=tfidf_test,
+        run_tag=dataset_name,
     )
 
     table = comp.get_comparison_table()
@@ -372,6 +428,18 @@ OUTPUT: Polarity ∈ {Positive, Negative, Neutral}, Confidence ∈ [0,1]
     comparison_df = generate_full_comparison_table(rule_metrics, ml_results)
     lines.append(comparison_df.to_string(index=False))
     lines.append("")
+
+    # Appendix: Failed models (if any)
+    try:
+        if "Status" in comparison_df.columns:
+            failed = comparison_df[comparison_df["Status"] == "FAILED"]
+            if not failed.empty:
+                lines.append("\nFAILED MODELS APPENDIX:")
+                for _, row in failed.iterrows():
+                    lines.append(f"  - {row['Model']}: {row.get('Error', 'No error message available')}")
+                lines.append("")
+    except Exception:
+        pass
 
     # ML-only table
     lines.append("ML Models Detailed:")
@@ -585,8 +653,8 @@ OUTPUT: Polarity ∈ {Positive, Negative, Neutral}, Confidence ∈ [0,1]
 # MAIN PIPELINE
 # ──────────────────────────────────────────────────────────────────────────────
 
-def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=5000,
-                 feature_selection='chi2', feature_k=10000):
+def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=None,
+                 feature_selection='chi2', feature_k=10000, full_training=False):
     """
     Run the complete research pipeline on a single dataset.
 
@@ -596,15 +664,33 @@ def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=5000,
         max_samples:       limit dataset size for speed
         feature_selection: 'chi2', 'mutual_info', 'anova_f', 'l1', or 'none'
         feature_k:         number of top features to select
+        full_training:     if True, larger subsamples, more epochs (also set RESEARCH_FULL_TRAINING=1)
     """
+    print_runtime_environment()
     print("\n" + "█" * 100)
     print("  RESEARCH-GRADE SENTIMENT ANALYSIS PIPELINE")
     print("  " + "─" * 96)
     print(f"  Dataset:     {dataset_name}")
     print(f"  Deep Learn:  {'Yes (LSTM + BERT)' if include_dl else 'No (Traditional ML only)'}")
-    print(f"  Max Samples: {max_samples}")
+    print(f"  Max Samples: {max_samples if max_samples is not None else 'full dataset'}")
     print(f"  Feat Select: {feature_selection} (k={feature_k})")
+    print(f"  Full train:  {full_training}")
     print("█" * 100)
+
+    gpu_info = get_gpu_info()
+    append_gpu_log("pipeline_start", {
+        "dataset": dataset_name,
+        "include_dl": include_dl,
+        "max_samples": max_samples,
+    })
+    print(f"  Runtime Device: {gpu_info.selected_device.upper()} | "
+          f"{gpu_info.device_name} | CUDA={gpu_info.cuda_available}")
+    gpu_benchmark = benchmark_torch_inference(repeats=20)
+    if gpu_benchmark.get("gpu_latency_ms") is not None:
+        print("  CPU vs GPU benchmark: "
+              f"CPU={gpu_benchmark['cpu_latency_ms']} ms, "
+              f"GPU={gpu_benchmark['gpu_latency_ms']} ms, "
+              f"speedup={gpu_benchmark['speedup']}x")
 
     t_start = time.time()
 
@@ -623,7 +709,7 @@ def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=5000,
 
     # ── Step 2: Demo scoring engine ──
     print(f"\n📐 Step 2: Demo — Scoring Engine Examples...")
-    scorer = SentimentScorer(domains=["twitter", "movie", "finance"])
+    scorer = SentimentScorer(domains=["twitter", "airline", "movie", "finance"])
     demo_texts = [
         "The movie is not very good!!! 😡",
         "I LOVED this!!! Amazing 😍😍",
@@ -665,6 +751,7 @@ def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=5000,
     ml_results, ml_table, analysis, X_test, y_test_ml, fs_table, fs_report = run_ml_comparison(
         texts, labels, dataset_name, include_dl=include_dl,
         feature_selection=feature_selection, feature_k=feature_k,
+        full_training=full_training,
     )
     print("\n  ML Comparison Table:")
     print(ml_table.to_string(index=False))
@@ -685,6 +772,68 @@ def run_pipeline(dataset_name="imdb", include_dl=False, max_samples=5000,
     _X_te = _tfe.transform(_tfidf_te)
     fs_comparison_df = run_feature_selection_comparison(_X_tr, _yt, _X_te, _yte, k=feature_k)
     print(fs_comparison_df.to_string(index=False))
+
+    # ── Step 6c: Baselines, statistics, robustness, and publication figures ──
+    print(f"\n📚 Step 6c: Baselines, Statistical CIs, Robustness, and Journal Figures...")
+    output_dir = "research_output"
+    os.makedirs(output_dir, exist_ok=True)
+
+    baseline_results = run_all_baselines(texts, labels, binary=(0 not in set(labels)))
+    baseline_df = baselines_comparison_table(baseline_results, rule_metrics)
+    baseline_path = os.path.join(output_dir, f"baselines_{dataset_name}.csv")
+    baseline_df.to_csv(baseline_path, index=False)
+    print(f"  Baselines saved: {baseline_path}")
+
+    bootstrap_df = bootstrap_all_metrics(y_true, y_pred, n_iterations=300)
+    bootstrap_path = os.path.join(output_dir, f"bootstrap_ci_{dataset_name}.csv")
+    bootstrap_df.to_csv(bootstrap_path, index=False)
+    print(f"  Bootstrap confidence intervals saved: {bootstrap_path}")
+
+    def _rule_predict(batch_texts):
+        local_scorer = SentimentScorer(domains=["twitter", "airline", "movie", "finance"])
+        preds = []
+        for text in batch_texts:
+            pol = local_scorer.score(text)["polarity"]
+            preds.append(1 if pol == "Positive" else -1 if pol == "Negative" else 0)
+        return preds
+
+    rob_n = min(300, len(texts))
+    robustness_df = robustness_evaluation(_rule_predict, texts[:rob_n], y_true[:rob_n])
+    robustness_path = os.path.join(output_dir, f"robustness_{dataset_name}.csv")
+    robustness_df.to_csv(robustness_path, index=False)
+    print(f"  Robustness analysis saved: {robustness_path}")
+
+    gpu_benchmark_path = os.path.join(output_dir, f"gpu_benchmark_{dataset_name}.json")
+    with open(gpu_benchmark_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "gpu_info": gpu_info.__dict__,
+            "benchmark": gpu_benchmark,
+        }, f, indent=2)
+    print(f"  GPU benchmark saved: {gpu_benchmark_path}")
+
+    journal = JournalReportGenerator(output_dir=output_dir)
+    comp_df = generate_full_comparison_table(rule_metrics, ml_results)
+    figure_paths = []
+    try:
+        figure_paths.append(journal.plot_benchmark_table(comp_df, title=f"{dataset_name} Benchmark"))
+        figure_paths.append(journal.plot_robustness(robustness_df, title=f"{dataset_name} Robustness"))
+        figure_paths.append(journal.plot_lga_architecture())
+    except Exception as fig_err:
+        print(f"  ⚠️ Figure generation warning: {fig_err}")
+    pdf_paths = journal.generate_publication_pdfs(
+        dataset_name=dataset_name,
+        comparison_df=comp_df,
+        baseline_df=baseline_df,
+        bootstrap_df=bootstrap_df,
+        robustness_df=robustness_df,
+        gpu_info=gpu_info.__dict__,
+        gpu_benchmark=gpu_benchmark,
+        figure_paths=figure_paths,
+    )
+    pdf_manifest_path = os.path.join(output_dir, f"publication_pdfs_{dataset_name}.json")
+    with open(pdf_manifest_path, "w", encoding="utf-8") as f:
+        json.dump({"pdfs": pdf_paths, "figures": figure_paths}, f, indent=2)
+    print(f"  Publication PDF bundle saved: {pdf_manifest_path}")
 
     # ── Step 7: Generate full report ──
     print(f"\n📝 Step 7: Generating Research Report...")
@@ -749,8 +898,8 @@ def main():
         help="Include LSTM + BERT (requires PyTorch + transformers)"
     )
     parser.add_argument(
-        "--max-samples", type=int, default=5000,
-        help="Maximum samples to use per dataset (default: 5000)"
+        "--max-samples", type=int, default=None,
+        help="Maximum samples to use per dataset (default: full dataset)"
     )
     parser.add_argument(
         "--feature-selection", type=str, default="chi2",
@@ -761,6 +910,10 @@ def main():
         "--feature-k", type=int, default=10000,
         help="Number of top features to select (default: 10000)"
     )
+    parser.add_argument(
+        "--full-training", action="store_true",
+        help="Larger transformer/RNN budgets and RESEARCH_FULL_TRAINING=1 for ModelComparison"
+    )
 
     args = parser.parse_args()
 
@@ -768,11 +921,13 @@ def main():
         for ds in DATASET_LOADERS.keys():
             run_pipeline(ds, include_dl=args.deep, max_samples=args.max_samples,
                          feature_selection=args.feature_selection,
-                         feature_k=args.feature_k)
+                         feature_k=args.feature_k,
+                         full_training=args.full_training)
     else:
         run_pipeline(args.dataset, include_dl=args.deep, max_samples=args.max_samples,
                      feature_selection=args.feature_selection,
-                     feature_k=args.feature_k)
+                     feature_k=args.feature_k,
+                     full_training=args.full_training)
 
 
 if __name__ == "__main__":

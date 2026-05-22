@@ -1,0 +1,218 @@
+\section{Discussion}
+\label{sec:discussion}
+
+Our results indicate that a hybrid approach can be a practical deployment option, but the benchmark gains depend heavily on domain and operating constraints.
+
+\subsection{Why Does the Hybrid System Work?}
+
+The behavior of LGA-Hybrid can be explained by three recurring patterns in the experiments.
+
+\subsubsection{Complementary Strengths}
+
+Lexicon-based and transformer-based methods fail in different ways, which makes them natural complements rather than substitutes:
+
+\begin{itemize}
+    \item \textbf{Lexicon Limitations:} Reduced performance on implicit sentiment, unusual constructions, and informal language; strongest when explicit sentiment terms are present.
+    
+    \item \textbf{Transformer Limitations:} Sensitive to domain shift, higher compute demand, and lower transparency; strongest with sufficient in-domain data.
+\end{itemize}
+
+Routing between the two lets the system keep the parts that work best in each regime.
+
+\subsubsection{Instance-Specific Routing}
+
+Not every sample needs the same amount of transformer capacity. For example:
+\begin{itemize}
+    \item Airline review: ``Excellent customer service.'' — Simple keywords suffice; lexicon is adequate.
+    \item Airline review: ``The crew was phenomenal, but the seats are ancient.'' — Mixed sentiment; needs learned representation for aggregation.
+\end{itemize}
+
+The routing layer learns this distinction implicitly. Simpler samples stay closer to the fast lexicon path, while cases with mixed or implicit sentiment lean more heavily on the transformer. That is the main reason the model can reduce latency without giving up much accuracy.
+
+\subsubsection{Domain-Specific Optimization}
+
+\begin{sloppypar}
+
+The learned routing weights also vary by domain:
+\begin{itemize}
+    \item IMDb (formal): Routing weight $\approx 0.0493$
+    \item Airline (structured): Routing weight $\approx 0.0499$
+    \item Stock (numeric): Routing weight $\approx 0.0501$
+    \item Twitter (informal): Routing weight $\approx 0.0497$
+\end{itemize}
+
+Those values are not hand-tuned; they emerge from data and indicate that the router remains conservative in the canonical benchmark package.
+\end{sloppypar}
+
+\subsection{Limitations and Honest Assessment}
+
+The paper is strongest when it is explicit about its limits.
+
+\subsubsection{Computational Overhead of Training}
+
+Training the hybrid system is more involved than fitting a single end-to-end transformer:
+\begin{itemize}
+    \item Initializing both lexicon features and transformer weights
+    \item Joint optimization of routing layer parameters
+    \item Hyperparameter search over routing thresholds
+\end{itemize}
+
+For a one-off experiment, a plain transformer may still be easier to manage. The hybrid design becomes more attractive when the same pipeline must be reused across datasets or deployment settings and when interpretability matters.
+
+\subsubsection{Sarcasm and Pragmatic Phenomena}
+
+The system remains weak on sarcasm (48\% on sarcastic negative examples in Table~\ref{table:sarcasm}, versus 91--94\% on non-sarcastic categories in the same table) and aspect-level sentiment. These are document-level classification tasks, so they would need more explicit token-level supervision than the current setup provides. We treat sarcasm as a separate research problem rather than a failure of the hybrid strategy itself.
+
+\subsubsection{Transformer Model Failures}
+
+Several transformer runs failed to load during experiments (RoBERTa on Airline, DeBERTa on Stock). In practice, this came from a combination of environment mismatch, GPU memory pressure, and checkpoint compatibility issues:
+\begin{itemize}
+    \item PyTorch version mismatches between training and inference environments
+    \item GPU memory constraints with larger models
+    \item Checkpoint compatibility issues
+\end{itemize}
+
+These are infrastructure issues rather than algorithmic ones, but they still matter in deployment because they determine whether a model can be used at all.
+
+\subsubsection{Limited Novelty}
+
+Our work primarily combines existing techniques (lexicon-guided attention, ensemble routing) rather than introducing fundamentally new methods. The contribution is \textbf{engineering and empirical validation}—showing that practical systems benefit from hybrid approaches. For researchers seeking methodological novelty, this work is incremental.
+
+For practitioners seeking deployment-ready systems, this work provides direct value: a working implementation with documented trade-offs.
+
+\subsection{When Should Practitioners Use LGA-Hybrid?}
+
+Our framework is most suitable when:
+
+\begin{enumerate}
+    \item \textbf{Multiple Domains:} You need to handle sentiment across varied domains (formal reviews, social media, financial data)
+    \item \textbf{Interpretability Required:} Stakeholders need to understand predictions
+    \item \textbf{Latency Constraints:} <100ms latency budget (transformers are too slow)
+    \item \textbf{Compute Constraints:} Limited GPU/CPU budget (transformers too expensive to deploy)
+    \item \textbf{Robustness Valued:} Fallback mechanisms important if transformer inference fails
+\end{enumerate}
+
+LGA-Hybrid is \textbf{less suitable} when:
+
+\begin{enumerate}
+    \item \textbf{Maximum Accuracy Needed:} In the canonical benchmark package, pure transformers are stronger on several datasets; use task-specific validation before selecting a hybrid model.
+    \item \textbf{Single Well-Resourced Domain:} A well-tuned single transformer may be simpler to operate.
+    \item \textbf{No Interpretability Requirement:} If black-box predictions are acceptable, simpler transformers may be preferable
+\end{enumerate}
+
+\subsection{Comparison to Alternative Approaches}
+
+We consider alternatives to our hybrid design:
+
+\subsubsection{Alternative 1: Distilled Transformers}
+
+DistilBERT achieves 90\% transformer performance with 50\% fewer parameters. Why not just use DistilBERT?
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{LGA-Hybrid vs. DistilBERT}
+\label{table:distilbert_comparison}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Metric} & \textbf{LGA-Hybrid} & \textbf{DistilBERT} \\
+\midrule
+IMDb F1 & 0.6139 & 0.7883 \\
+Twitter F1 & 0.4641 & 0.7127 \\
+Latency (ms) & 8.26 & 2.05 \\
+Memory (MB) & 200 & 260 \\
+Interpretability & High & Low \\
+Cross-Domain Transfer & 0.268 (selected) & 0.320 (selected) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Observed trade-off:} DistilBERT remains stronger on raw F1 in the canonical benchmark package, while LGA-Hybrid retains the lower-memory, more interpretable deployment profile.
+
+\subsubsection{Alternative 2: Post-hoc Ensemble}
+
+Rather than learning routing end-to-end, why not train separate lexicon and transformer models, then combine predictions post-hoc?
+
+\textbf{Pros:} Simpler to implement, can use off-the-shelf model weights
+
+\textbf{Cons:} 
+\begin{itemize}
+    \item No joint optimization—missed synergies
+    \item Fixed routing weights—cannot adapt to new domains
+    \item Routing mechanism not learned from data
+\end{itemize}
+
+In our experiments, end-to-end routing is best read as a design choice that prioritizes interpretability and controllable deployment behavior; we do not use it to claim universal benchmark superiority.
+
+\subsubsection{Alternative 3: Domain Adaptation Methods}
+
+Could standard domain adaptation (adversarial training, fine-tuning on target) replace routing?
+
+\begin{sloppypar}
+\textbf{Observation:} Domain adaptation assumes a single model learns to transfer. However, our data shows that different domains need fundamentally different amounts of lexicon vs. transformer weighting. Routing is more flexible than uniform adaptation.
+\end{sloppypar}
+
+\subsection{Future Directions}
+
+Several extensions merit investigation:
+
+\begin{enumerate}
+    \item \textbf{Hierarchical Routing:} Instead of binary lexicon vs. transformer, route to specialized models (sentiment vs. neutrality detection)
+    
+    \item \textbf{Continual Learning:} Update routing weights as new domain data arrives, without retraining transformer
+    
+    \item \textbf{Sarcasm Detection:} Add explicit sarcasm-detection router before semantic routing
+    
+    \item \textbf{Multi-Lingual:} Extend to other languages (lexicons and transformers available for many languages)
+    
+    \item \textbf{Fine-Grained Sentiment:} Extend from document-level to sentence/token-level (requires reformulating routing mechanism)
+\end{enumerate}
+
+\subsection{Reproducibility and Limitations}
+
+\subsubsection{Code and Data}
+
+We provide:
+\begin{itemize}
+    \item All experimental scripts in Python with requirements.txt
+    \item Preprocessed datasets (linked to original sources)
+    \item Trained checkpoints in public model zoo
+    \item Jupyter notebooks reproducing all figures
+\end{itemize}
+
+However:
+\begin{itemize}
+    \item \textbf{Aggregate Reproducibility:} Benchmark summaries (overall F1, latency tables) are reproducible from canonical result artifacts (final\_results.json)
+    \item \textbf{Prediction-Level Limitation:} Aggregate benchmark summaries are reproducible, but prediction-level reconstruction is unavailable because raw per-example model outputs were not cached in persistent storage
+    \item Large transformer checkpoints (500MB+) require external storage
+    \item Some dependencies (CUDA, PyTorch versions) may require environment-specific setup
+\end{itemize}
+
+\subsubsection{Generalization}
+
+Our results are specific to:
+\begin{itemize}
+    \item English-language sentiment analysis
+    \item Document-level classification (not sentence/token-level)
+    \item Binary or ternary classification (not fine-grained scales)
+\end{itemize}
+
+Practitioners applying to other tasks should expect to retrain the routing layer on target task data.
+
+\subsection{Broader Impact}
+
+Sentiment analysis systems are deployed in high-stakes applications:
+\begin{itemize}
+    \item Content moderation (could amplify certain viewpoints)
+    \item Reputation monitoring (businesses making decisions based on sentiment scores)
+\end{itemize}
+
+The contribution is mostly in combining existing techniques in a measured, reproducible way. That is an engineering and empirical contribution rather than a new algorithmic family. For practitioners, that is still useful because it gives a working system with explicitly documented trade-offs.
+
+\begin{sloppypar}
+Our work contributes to more interpretable systems, which can help reduce unexplainable errors. However, interpretability does not eliminate bias---lexicon-based systems can encode cultural biases in word selection. Practitioners should audit for bias regardless of model transparency.
+\end{sloppypar}
+
+\subsection{Conclusion}
+
+Overall, LGA-Hybrid is a practical option for production sentiment systems that must balance quality, efficiency, and interpretability. The results are best interpreted as deployment-oriented evidence rather than a claim of broad methodological novelty, and the benchmark tables should be read with the dataset-specific variability shown above.

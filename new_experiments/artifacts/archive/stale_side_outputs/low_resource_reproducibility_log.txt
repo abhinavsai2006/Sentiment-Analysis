@@ -1,0 +1,9 @@
+Low-Resource Paper Run Reproducibility Log
+Timestamp: 2026-05-19T19:44:44.381228
+Command: E:\yolo\yolov9_gpu\python.exe -u new_experiments/run_all_experiments.py
+Env: HF_RUNS_DIR=D:\hf_runs
+Env: PYTHONPATH=E:\S A;E:\S A\src
+Config: epochs=2, batch_size=8, max_length=128, fp16=True, gradient_checkpointing=True, max_samples=1000
+Models: DistilBERT full runs; LGAHybrid full runs; RoBERTa only on Twitter; SVM/LogisticRegression baselines
+Skipped: DeBERTa, large sweeps, intermediate checkpoint saving
+Artifacts: final_results.json, paper_tables.tex, verification_report.txt, transformer_proper_results.json, low_resource_in_domain_summary.csv, low_resource_failed_runs.csv

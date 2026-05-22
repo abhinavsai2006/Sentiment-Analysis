@@ -1,0 +1,25 @@
+{
+  "status": "unavailable",
+  "reconstructibility": "aggregate-level reproducible but not prediction-level reconstructible",
+  "reason": "No canonical y_true/y_pred/logit caches were retained for the final benchmark runs.",
+  "available_canonical_artifacts": [
+    "final_results.json",
+    "low_resource_summary.csv",
+    "paper_tables.tex",
+    "split_manifest.json",
+    "bootstrap_results.json"
+  ],
+  "side_outputs_found": [
+    "trainer_state.json",
+    "model checkpoints under research_output/hf_runs"
+  ],
+  "missing_for_independent_recompute": [
+    "y_true",
+    "y_pred",
+    "logits",
+    "confidence scores"
+  ],
+  "note": "Saved checkpoints exist outside the canonical package, but the publication package itself does not preserve example-level predictions.",
+  "dataset_count": 4,
+  "model_count": 5
+}

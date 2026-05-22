@@ -115,6 +115,101 @@ UNIGRAM_LEXICON = {
 # ──────────────────────────────────────────────────────────────────────────────
 # Multi-word expressions that carry composite sentiment
 
+# Supplemental broad-coverage lexicon.  The original project documentation
+# promised 500+ base entries, but the hand-authored seed lexicon was smaller.
+# These additions keep scores in the same [-3, +3] convention and cover common
+# review, social, finance, service, and product vocabulary without changing the
+# scoring engine contract.
+_SUPPLEMENTAL_POSITIVE = [
+    "accomplished", "accurate", "affordable", "agile", "appealing",
+    "assured", "authentic", "balanced", "believable", "beneficial",
+    "bold", "breathtaking", "bright", "capable", "celebrated",
+    "clean", "coherent", "comfortable", "confident", "consistent",
+    "convenient", "convincing", "crisp", "dependable", "desirable",
+    "detailed", "durable", "easy", "economical", "elevated",
+    "encouraging", "energetic", "enriched", "entertaining", "exquisite",
+    "favorable", "fresh", "friendly", "functional", "generous",
+    "genuine", "graceful", "gratifying", "healthy", "honest",
+    "ideal", "impeccable", "important", "inventive", "likable",
+    "lucid", "luxurious", "meaningful", "memorable", "modern",
+    "natural", "neat", "optimistic", "organized", "polished",
+    "popular", "practical", "premium", "productive", "profitable",
+    "promising", "prompt", "quality", "quick", "readable",
+    "refined", "refreshing", "remarkable", "resilient", "responsive",
+    "robust", "secure", "sharp", "smooth", "solid",
+    "stable", "stunning", "superior", "supportive", "thoughtful",
+    "trustworthy", "usable", "vibrant", "welcoming",
+]
+
+_SUPPLEMENTAL_STRONG_POSITIVE = [
+    "ace", "adored", "astonishing", "awesome", "blazing", "classic",
+    "elite", "epic", "fabulous", "genius", "glorious", "groundbreaking",
+    "heroic", "incredible", "legendary", "majestic", "miraculous",
+    "outperforming", "perfectly", "revolutionary", "spectacular",
+    "stellar", "sublime", "terrific", "unbeatable", "unforgettable",
+    "visionary", "worldclass",
+]
+
+_SUPPLEMENTAL_NEGATIVE = [
+    "abrasive", "awkward", "bloated", "buggy", "careless",
+    "chaotic", "cheap", "clumsy", "cold", "concerning",
+    "costly", "cramped", "dated", "defective", "deficient",
+    "delayed", "disorganized", "distracting", "draining", "dubious",
+    "erratic", "excessive", "faulty", "flawed", "fragile",
+    "glitchy", "grim", "harsh", "hollow", "inaccurate",
+    "inadequate", "ineffective", "inefficient", "inferior", "inflated",
+    "insecure", "insufficient", "jarring", "late", "limited",
+    "messy", "misleading", "monotonous", "negative", "noisy",
+    "obsolete", "painful", "problematic", "rough", "rude",
+    "rushed", "shallow", "sketchy", "sloppy", "stale",
+    "stressful", "thin", "tiring", "troublesome", "unclear",
+    "uncomfortable", "unconvincing", "undercooked", "unfair",
+    "unfriendly", "unstable", "vague", "weakness", "worrying",
+]
+
+_SUPPLEMENTAL_STRONG_NEGATIVE = [
+    "bankruptcy", "catastrophic", "corrupt", "crippling", "damaging",
+    "dangerous", "devastating", "disastrous", "exploitative", "fatal",
+    "hopeless", "hostile", "inexcusable", "insulting", "nightmare",
+    "outrageous", "painfully", "predatory", "severe", "shameful",
+    "shocking", "unacceptable", "unusable", "worthlessly",
+]
+
+_SUPPLEMENTAL_NEUTRAL_CONTEXTUAL = {
+    "mixed": 0.0, "neutral": 0.0, "standard": 0.0, "typical": 0.0,
+    "routine": 0.0, "variable": 0.0, "baseline": 0.0,
+}
+
+SUPPLEMENTAL_UNIGRAM_LEXICON = {
+    **{word: 1.2 for word in _SUPPLEMENTAL_POSITIVE},
+    **{word: 2.2 for word in _SUPPLEMENTAL_STRONG_POSITIVE},
+    **{word: -1.2 for word in _SUPPLEMENTAL_NEGATIVE},
+    **{word: -2.2 for word in _SUPPLEMENTAL_STRONG_NEGATIVE},
+    **_SUPPLEMENTAL_NEUTRAL_CONTEXTUAL,
+}
+
+UNIGRAM_LEXICON.update(SUPPLEMENTAL_UNIGRAM_LEXICON)
+
+UNIGRAM_LEXICON.update({
+    "accessible": 1.2, "acclaimed": 1.8, "adaptive": 1.2, "advantage": 1.3,
+    "advantageous": 1.5, "amused": 1.2, "approve": 1.3, "approved": 1.3,
+    "benefit": 1.3, "calm": 0.8, "credible": 1.2, "delighted": 2.0,
+    "empowered": 1.5, "flourish": 1.8, "gainful": 1.5, "honored": 1.8,
+    "improvement": 1.3, "intuitive": 1.5, "manageable": 0.8,
+    "peaceful": 1.2, "reassuring": 1.5, "safely": 1.0, "seamless": 1.8,
+    "skillful": 1.5, "streamlined": 1.5, "sustainable": 1.2,
+    "transparent": 1.0, "upbeat": 1.5, "viable": 1.0, "worthwhile": 1.5,
+    "alarm": -1.2, "alarming": -1.5, "backward": -0.8, "burdensome": -1.3,
+    "complaint": -1.2, "complaints": -1.2, "conflict": -1.2,
+    "damage": -1.5, "deceptive": -2.0, "declining": -1.5,
+    "disapprove": -1.3, "distress": -1.5, "downtime": -1.3,
+    "error": -1.0, "errors": -1.0, "expensive": -1.2, "hazard": -1.5,
+    "incomplete": -1.0, "laggy": -1.3, "liability": -1.3,
+    "malfunction": -1.8, "overload": -1.0, "risk": -1.0, "risky": -1.3,
+    "setback": -1.2, "shortcoming": -1.0, "shortcomings": -1.0,
+    "unhelpful": -1.3, "unreliable": -1.8, "worry": -1.0,
+})
+
 BIGRAM_LEXICON = {
     # ── Positive phrases ──
     "very good":        +2.5, "really good":      +2.5, "so good":          +2.3,
@@ -316,6 +411,26 @@ DOMAIN_TWITTER = {
     "blessed":  +2.0,  "savage":   +1.0,  "flex":     +1.5,
 }
 
+DOMAIN_AIRLINE = {
+    "delay": -1.7, "delays": -1.7, "delayed": -1.8, "late": -1.4,
+    "cancel": -2.0, "cancelled": -2.3, "canceled": -2.3,
+    "cancellation": -2.0, "cancellations": -2.0,
+    "stranded": -2.4, "stuck": -1.5, "missed": -1.3,
+    "overbooked": -2.0, "bumped": -1.7, "diverted": -1.6,
+    "rebook": -0.8, "rebooked": -0.6, "refund": -0.5,
+    "refunds": -0.5, "compensation": 0.4,
+    "baggage": -0.4, "luggage": -0.4, "bag": -0.2, "bags": -0.2,
+    "lost": -1.8, "damaged": -1.7, "missing": -1.5,
+    "gate": 0.0, "boarding": 0.0, "checkin": -0.2, "check-in": -0.2,
+    "crew": 0.4, "pilot": 0.2, "attendant": 0.1, "staff": 0.0,
+    "rude": -2.0, "unhelpful": -1.8, "ignored": -1.6,
+    "helpful": 1.6, "friendly": 1.6, "courteous": 1.5,
+    "comfortable": 1.2, "smooth": 1.5, "onboard": 0.0,
+    "upgrade": 1.4, "upgraded": 1.6, "landed": 0.1,
+    "arrived": 0.2, "departed": 0.0, "tarmac": -1.2,
+    "layover": -0.4, "connection": -0.2, "connections": -0.2,
+}
+
 DOMAIN_FINANCE = {
     "bullish":  +2.0,  "bearish":  -2.0,  "rally":    +2.0,
     "surge":    +2.0,  "soar":     +2.5,  "plunge":   -2.5,
@@ -342,6 +457,37 @@ DOMAIN_MOVIE_REVIEW = {
     "spoiler":      -0.5, "twist":        +1.0, "ending":       +0.0,
 }
 
+BIGRAM_LEXICON.update({
+    "on time": +1.8,
+    "early arrival": +1.5,
+    "smooth flight": +2.0,
+    "great flight": +2.1,
+    "friendly crew": +2.0,
+    "helpful staff": +1.8,
+    "customer service": -0.2,
+    "great service": +2.0,
+    "excellent service": +2.5,
+    "bad service": -2.0,
+    "terrible service": -2.5,
+    "rude staff": -2.4,
+    "lost bag": -2.4,
+    "lost bags": -2.4,
+    "lost baggage": -2.5,
+    "lost luggage": -2.5,
+    "delayed flight": -2.2,
+    "cancelled flight": -2.7,
+    "canceled flight": -2.7,
+    "flight cancelled": -2.7,
+    "flight canceled": -2.7,
+    "missed connection": -2.3,
+    "missed flight": -2.2,
+    "stuck on tarmac": -2.5,
+    "never again": -2.4,
+    "thank you": +1.7,
+    "thanks for": +1.2,
+    "shaking my head": -1.4,
+})
+
 
 def get_combined_lexicon(domains=None):
     """
@@ -359,6 +505,8 @@ def get_combined_lexicon(domains=None):
 
     domain_map = {
         "twitter": DOMAIN_TWITTER,
+        "airline": DOMAIN_AIRLINE,
+        "travel":  DOMAIN_AIRLINE,
         "finance": DOMAIN_FINANCE,
         "movie":   DOMAIN_MOVIE_REVIEW,
     }

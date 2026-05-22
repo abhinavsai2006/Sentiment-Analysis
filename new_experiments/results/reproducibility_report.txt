@@ -1,0 +1,35 @@
+Final Reproducibility Report
+============================
+
+Canonical outputs validated:
+- final_results.json
+- low_resource_summary.csv
+- paper_tables.tex
+- split_manifest.json
+- hardware_info.txt
+- bootstrap_results.json (approximate, seed-run based)
+- reproducibility_limitations.md
+- expanded_error_analysis.md
+- lga_stability_analysis.md
+- deployment_analysis.md
+- statistical_rigor_review.md
+- claim_validation_report.md
+- lessons_learned.md
+- reviewer_risk_assessment.md
+
+Key limitation:
+- No per-example prediction exports or confidence caches were retained in the canonical package.
+- Independent metric recomputation is therefore not possible from the released package alone.
+- Side-output checkpoints and trainer-state files exist, but they do not replace a prediction archive.
+
+Leakage audit:
+- Train/validation/test splits are stratified and disjoint in the exported split manifests.
+- Duplicate index count: 0 in the available split manifests.
+
+Stale artifacts:
+- Archived under results/archive/stale_side_outputs and should not be cited as canonical evidence.
+
+Publication framing:
+- deployment-oriented low-resource sentiment analysis benchmarking under constrained 4GB VRAM environments
+- classical ML, lightweight transformers, RoBERTa, and exploratory hybrid routing
+- no SOTA / no universal robustness / no hybrid superiority claims

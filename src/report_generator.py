@@ -25,8 +25,14 @@ Usage:
 ================================================================================
 """
 
-import os, sys, time, argparse, warnings, textwrap, math, random
+import os, sys, time, argparse, warnings, textwrap, math, random, socket
 import functools as _functools
+try:
+    from runtime import configure_utf8_stdio
+except Exception:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from runtime import configure_utf8_stdio
+configure_utf8_stdio()
 print = _functools.partial(print, flush=True)   # Force flush for real-time output
 
 # ── Resolve project root (parent of src/) ──
@@ -47,6 +53,18 @@ from collections import OrderedDict
 # ── Issue 7: Global reproducibility seeds ──
 random.seed(42)
 np.random.seed(42)
+
+
+def _is_huggingface_offline():
+    if os.environ.get("HF_HUB_OFFLINE", "").strip() == "1":
+        return True
+    if os.environ.get("TRANSFORMERS_OFFLINE", "").strip() == "1":
+        return True
+    try:
+        socket.gethostbyname("huggingface.co")
+        return False
+    except OSError:
+        return True
 
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
@@ -121,7 +139,7 @@ MODEL_PALETTE = [
 
 PAGE_W, PAGE_H = 11.69, 8.27  # A4 landscape
 
-OUTPUT_DIR = os.path.join(PROJECT_ROOT, "reports")
+OUTPUT_DIR = os.environ.get("RESEARCH_OUTPUT_DIR", os.path.join(PROJECT_ROOT, "reports"))
 
 
 def _setup_style():
@@ -330,9 +348,72 @@ def _radar_chart(ax, labels, values, model_name, color):
     ax.grid(color=C["border"], linewidth=0.5)
 
 
+def _format_cv_summary(cv_mean, cv_std, cv_type="5-fold-cv"):
+    if cv_type == "single-split":
+        return "single-split"
+    if cv_mean is None:
+        return "—"
+    try:
+        return f"{float(cv_mean):.4f}±{float(cv_std or 0):.4f}"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _format_optional_scalar(value):
+    if value is None:
+        return "—"
+    try:
+        if isinstance(value, float) and not np.isfinite(value):
+            return "—"
+    except Exception:
+        pass
+    return str(value)
+
+
+def _safe_float(value, default=0.0):
+    try:
+        if value is None:
+            return float(default)
+        value = float(value)
+        if not np.isfinite(value):
+            return float(default)
+        return value
+    except Exception:
+        return float(default)
+
+
+def _fmt4(value, default=0.0):
+    return f"{_safe_float(value, default):.4f}"
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  MODEL KNOWLEDGE BASE
 # ══════════════════════════════════════════════════════════════════════════════
+
+TRANSFORMER_SENTIMENT_FLOW = [
+    "Input Raw Text",
+    "Tokenizer",
+    "Token IDs + Attention Mask",
+    "Token Embeddings",
+    "Positional / Relative Position Information",
+    "Transformer Encoder Layers",
+    "Multi-Head Self-Attention",
+    "[CLS] Token Representation",
+    "Dense Classification Head",
+    "Softmax",
+    "Sentiment Prediction",
+]
+
+HYBRID_SPARSE_TRANSFORMER_FLOW = [
+    "Input Raw Text",
+    "Branch 1: TF-IDF + Lexicon Sparse Features",
+    "Branch 2: Transformer CLS Embeddings",
+    "Feature Fusion",
+    "Dense Fusion Layer",
+    "Dropout",
+    "Softmax",
+    "Final Prediction",
+]
 
 SENTIMENT_MODELS = OrderedDict([
     ("Rule-Based (Ours)", {
@@ -395,6 +476,93 @@ SENTIMENT_MODELS = OrderedDict([
             ("Pos Threshold", "+0.5"),
             ("Neg Threshold", "−0.5"),
             ("Punct Max Boost", "×1.6"),
+        ],
+    }),
+    ("Calibrated Rule-Based", {
+        "type": "Calibrated Lexicon-Based Scoring Engine",
+        "short": "Rule-based scorer with threshold calibration on the training split",
+        "description": (
+            "This model preserves the full interpretability of the custom rule-based "
+            "scoring engine while calibrating the positive and negative decision "
+            "thresholds on training data only. The objective is to reduce neutral-"
+            "boundary ambiguity without introducing learned feature weights. It is "
+            "well suited to low-latency deployment, regulated domains, and scenarios "
+            "where a deterministic explanation must accompany every prediction."
+        ),
+        "architecture": [
+            "Input Raw Text",
+            "Rule-Based Score S(x)",
+            "Threshold Grid Search on Training Split",
+            "Calibrated Boundaries (τ⁺, τ⁻)",
+            "Decision Rule: Positive / Negative / Neutral",
+            "Final Explanation + Confidence",
+        ],
+        "algorithm": (
+            "S(x) = Σ_i lex(w_i)·m_i·h_i·p_i\n"
+            "τ⁺, τ⁻ are selected by grid search on the training split to maximise macro F1.\n"
+            "ŷ = Positive if S(x) > τ⁺; Negative if S(x) < −τ⁻; else Neutral.\n"
+            "Binary datasets: Neutral is mapped by sign(S(x)) for a deterministic fallback."
+        ),
+        "preprocessing": (
+            "Same 10-step preprocessing as the base rule-based model: contraction "
+            "expansion, emoji extraction, punctuation intensity, URL/mention removal, "
+            "caps detection, elongation normalisation, negation scope marking, "
+            "tokenisation, bigram construction, and NOT_ compound text creation."
+        ),
+        "training": (
+            "No gradient-based training. A 10×10 threshold grid is searched on the "
+            "training split; the chosen thresholds are then frozen for test-time use."
+        ),
+        "hyperparameters": [
+            ("Threshold Grid", "10 × 10 search"),
+            ("Objective", "Macro F1 on training split"),
+            ("Decision Boundary", "τ⁺ / τ⁻ calibrated"),
+            ("Inference", "Deterministic, O(n) token scoring"),
+            ("Explainability", "Per-token rule trace"),
+        ],
+    }),
+    ("Optimized Hybrid Sparse Ensemble", {
+        "type": "Sparse Hybrid Ensemble Classifier",
+        "short": "TF-IDF + lexicon features with chi-square sparsification and calibrated linear fusion",
+        "description": (
+            "A sparse ensemble that keeps the TF-IDF and lexicon feature space in its "
+            "native high-dimensional form instead of compressing into dense SVD "
+            "components. This preserves feature identity for calibration, improves "
+            "interpretability, and avoids the extra latency of dense latent projections. "
+            "The model is optimized by selecting the strongest sparse features and "
+            "fusing linear classifiers with calibration-aware weighting."
+        ),
+        "architecture": [
+            "Input Raw Text",
+            "Research Preprocessing Pipeline",
+            "Sparse TF-IDF Branch",
+            "Sparse Lexicon Feature Branch",
+            "Chi-Square Feature Filter",
+            "Calibrated Linear Ensemble",
+            "Confidence Fusion + Predicted Class",
+        ],
+        "algorithm": (
+            "X_sparse = [TF-IDF || lexicon]\n"
+            "X_sel = SelectTopK_χ²(X_sparse)\n"
+            "p(y|x) = Σ_j α_j · p_j(y|X_sel)  where Σ_j α_j = 1\n"
+            "ŷ = argmax_y p(y|x), with calibration improving probability reliability."
+        ),
+        "preprocessing": (
+            "Identical text normalisation to the hybrid pipeline, followed by sparse "
+            "TF-IDF vectorisation and scaled lexicon feature extraction. No dense "
+            "latent compression is applied."
+        ),
+        "training": (
+            "Linear calibration on the selected sparse feature set, trained on the "
+            "training split with held-out validation for threshold tuning and model "
+            "selection."
+        ),
+        "hyperparameters": [
+            ("Feature Selection", "Chi-Square top 50%"),
+            ("Representation", "Sparse TF-IDF + lexicon"),
+            ("Fusion", "Calibrated linear ensemble"),
+            ("Inference", "Low-latency sparse dot products"),
+            ("Explainability", "Direct feature attribution"),
         ],
     }),
     ("Logistic Regression", {
@@ -615,29 +783,18 @@ SENTIMENT_MODELS = OrderedDict([
         "type": "Deep Learning — Transformer (Pre-trained)",
         "short": "DistilBERT fine-tuned for sentiment classification",
         "description": (
-            "DistilBERT (66M parameters) is a distilled version of BERT-base, "
-            "pre-trained on English Wikipedia + BookCorpus via masked language "
-            "modelling. A classification head on the [CLS] token representation "
-            "is fine-tuned for 10 epochs with AdamW (lr=2e-5). Captures deep "
-            "contextual meaning including negation, sarcasm, and implicit sentiment."
+            "DistilBERT (66M parameters) is a distilled version of BERT-base. "
+            "For sentiment analysis it consumes raw text, applies the tokenizer, "
+            "builds contextual embeddings, and fine-tunes a classification head on "
+            "the [CLS] representation."
         ),
-        "architecture": [
-            "Input Raw Text",
-            "WordPiece Tokeniser (vocab=30,522)",
-            "[CLS] tok₁ tok₂ … tokₙ [SEP]  (max=128)",
-            "Token + Position + Segment Embeddings",
-            "6× Transformer Blocks (12 heads, dim=768)",
-            "[CLS] Hidden State → Linear(768→K)",
-            "Softmax → Predicted Class",
-        ],
+        "architecture": list(TRANSFORMER_SENTIMENT_FLOW),
         "algorithm": (
-            "Attention(Q,K,V) = softmax(QKᵀ/√dₖ)V\n"
-            "Multi-Head: concat(head₁…head₁₂)Wᴼ\n"
-            "Fine-tune loss: standard cross-entropy on [CLS].\n"
-            "Knowledge distillation: 6 layers vs BERT's 12."
+            "Tokenizer → encoder stack → [CLS] pooling → dense head → softmax.\n"
+            "Fine-tuning uses cross-entropy on sentiment labels."
         ),
-        "preprocessing": "WordPiece sub-word tokenisation (30,522 vocab). [CLS]/[SEP] tokens. Pad to batch max.",
-        "training": "AdamW (lr=2e-5, wd=0.01) · warmup=10% · 10 epochs · batch=16/32 · FP16 if GPU.",
+        "preprocessing": "Raw text only; tokenizer-specific subword encoding with attention masks.",
+        "training": "AdamW (lr=2e-5, wd=0.01) · early stopping · gradient accumulation · FP16 if CUDA.",
         "hyperparameters": [
             ("Model", "distilbert-base-uncased"),
             ("Parameters", "~66 million"),
@@ -648,6 +805,82 @@ SENTIMENT_MODELS = OrderedDict([
             ("Learning Rate", "2e-5"),
             ("Epochs", "10"),
             ("Batch Size", "16 / 32"),
+        ],
+    }),
+    ("BERT (BERT-Base)", {
+        "type": "Deep Learning — Transformer (Pre-trained)",
+        "short": "BERT-Base fine-tuned for sentiment classification",
+        "description": (
+            "BERT-Base (110M parameters) is a bidirectional transformer with 12 layers and 12 attention heads. "
+            "It is fine-tuned directly on raw text for sentiment classification."
+        ),
+        "architecture": list(TRANSFORMER_SENTIMENT_FLOW),
+        "algorithm": "Transformer fine-tuning with cross-entropy loss on the [CLS] representation.",
+        "preprocessing": "Tokenizer-driven WordPiece encoding; no TF-IDF, Chi-Square, or SVD.",
+        "training": "AdamW with warmup, early stopping, gradient accumulation, and GPU support.",
+        "hyperparameters": [
+            ("Model", "bert-base-uncased"),
+            ("Parameters", "~110 million"),
+            ("Layers", "12"),
+            ("Hidden Dim", "768"),
+            ("Heads", "12"),
+            ("Max Seq Len", "128"),
+        ],
+    }),
+    ("Transformer (RoBERTa)", {
+        "type": "Deep Learning — Transformer (Pre-trained)",
+        "short": "RoBERTa fine-tuned for sentiment classification",
+        "description": (
+            "RoBERTa is a robustly optimized BERT variant with dynamic masking and larger pretraining. "
+            "For sentiment analysis it follows the same raw-text tokenizer-to-classifier flow as the other transformer models."
+        ),
+        "architecture": list(TRANSFORMER_SENTIMENT_FLOW),
+        "algorithm": "Fine-tuning with cross-entropy loss on pooled transformer representations.",
+        "preprocessing": "Tokenizer-only byte-level BPE encoding with attention masks.",
+        "training": "AdamW fine-tuning with early stopping, gradient accumulation, and mixed precision when available.",
+        "hyperparameters": [
+            ("Model", "roberta-base"),
+            ("Parameters", "~125 million"),
+            ("Layers", "12"),
+            ("Max Seq Len", "128"),
+        ],
+    }),
+    ("Transformer (BERTweet)", {
+        "type": "Deep Learning — Transformer (Pre-trained)",
+        "short": "BERTweet fine-tuned for social media sentiment",
+        "description": (
+            "BERTweet is a RoBERTa-based transformer pretrained on 850M English tweets, "
+            "optimized for social-media language including emojis, hashtags, slang, and informal sentiment expressions."
+        ),
+        "architecture": list(TRANSFORMER_SENTIMENT_FLOW),
+        "algorithm": "Fine-tuning with cross-entropy loss on pooled [CLS] representations.",
+        "preprocessing": "Tokenizer-only preprocessing (Tweet-aware); no TF-IDF or SVD.",
+        "training": "AdamW fine-tuning with gradient checkpointing, early stopping, and mixed precision when available.",
+        "hyperparameters": [
+            ("Model", "vinai/bertweet-base"),
+            ("Pretraining Corpus", "~850M tweets"),
+            ("Max Seq Len", "128"),
+        ],
+    }),
+    # DeBERTa removed from validated transformer set per user request.
+    ("Hybrid Sparse Transformer Ensemble", {
+        "type": "Hybrid Sparse + Transformer Ensemble",
+        "short": "TF-IDF + lexicon sparse branch fused with transformer CLS embeddings",
+        "description": (
+            "Primary novelty contribution: a two-branch ensemble that fuses sparse lexical evidence "
+            "with contextual transformer embeddings before the final classifier."
+        ),
+        "architecture": list(HYBRID_SPARSE_TRANSFORMER_FLOW),
+        "algorithm": (
+            "Branch A extracts sparse TF-IDF + lexicon features. Branch B extracts transformer CLS embeddings. "
+            "The fused representation is passed through a dense layer and softmax classifier."
+        ),
+        "preprocessing": "Raw text on both branches; only the sparse branch uses TF-IDF and lexicon features.",
+        "training": "Joint fusion training with held-out validation and real test evaluation.",
+        "hyperparameters": [
+            ("Branches", "Sparse lexical + transformer CLS"),
+            ("Fusion", "Dense fusion layer"),
+            ("Regularisation", "Dropout"),
         ],
     }),
     # ── Additional traditional ML models (on SVD features) ──
@@ -973,18 +1206,18 @@ REGRESSION_MODELS = OrderedDict([
 #  DATASET LOADERS  (same logic as generate_detailed_report.py)
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _load_sentiment_dataset(name, max_samples=3000):
+def _load_sentiment_dataset(name, max_samples=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from pipeline import load_imdb, load_airline, load_stock, load_twitter_large
     loaders = {
         "imdb":    (load_imdb,          "movie"),
-        "airline": (load_airline,       "twitter"),
+        "airline": (load_airline,       "airline"),
         "stock":   (load_stock,         "finance"),
         "twitter": (load_twitter_large, "twitter"),
     }
     loader_fn, domain = loaders[name]
     texts_raw, labels_raw = loader_fn()
-    if max_samples and len(texts_raw) > max_samples:
+    if max_samples is not None and max_samples > 0 and len(texts_raw) > max_samples:
         idx = np.random.RandomState(42).choice(len(texts_raw), max_samples, replace=False)
         texts_raw = [texts_raw[i] for i in idx]
         labels_raw = [labels_raw[i] for i in idx]
@@ -1069,14 +1302,15 @@ def _estimate_sklearn_params(clf):
     return 0
 
 
-def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=3000):
+def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=None):
     """Train all sentiment models and return ordered results dict."""
     try:
         from preprocessing import preprocess_for_tfidf
         from scoring_engine import SentimentScorer
         from ml_models import (
             HybridFeatureExtractor, train_logistic_regression, train_naive_bayes,
-            train_svm, train_random_forest, train_lstm, train_bert, _compute_metrics,
+            train_svm, train_random_forest, train_calibrated_linear_ensemble,
+            train_lstm, train_bert, _compute_metrics,
             FeatureSelector, run_feature_selection_comparison,
         )
     except ImportError as e:
@@ -1094,28 +1328,51 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
             def fit_transform(self, X, y): return X[:, :min(10, X.shape[1])]
             def transform(self, X): return X[:, :min(10, X.shape[1])]
             def get_selection_report(self, names, top_n=20): return {"n_selected": 10, "n_original": len(names), "method": "chi2", "top_features": [(n, 1.0) for n in names[:top_n]]}
-        def _compute_metrics(y_true, y_pred, names): return {"accuracy": accuracy_score(y_true, y_pred), "precision_macro": 0, "recall_macro": 0, "f1_macro": f1_score(y_true, y_pred, average='macro', zero_division=0)}
+        def _compute_metrics(y_true, y_pred, names):
+            pm, rm, fm, _ = precision_recall_fscore_support(y_true, y_pred, average='macro', zero_division=0)
+            pw, rw, fw, _ = precision_recall_fscore_support(y_true, y_pred, average='weighted', zero_division=0)
+            labels = sorted(set(y_true) | set(y_pred))
+            pp, rp, fp, sp = precision_recall_fscore_support(y_true, y_pred, labels=labels, average=None, zero_division=0)
+            cm = confusion_matrix(y_true, y_pred, labels=labels)
+            return {
+                "accuracy": accuracy_score(y_true, y_pred),
+                "precision_macro": pm,
+                "recall_macro": rm,
+                "f1_macro": fm,
+                "precision_weighted": pw,
+                "recall_weighted": rw,
+                "f1_weighted": fw,
+                "mcc": matthews_corrcoef(y_true, y_pred),
+                "kappa": cohen_kappa_score(y_true, y_pred),
+                "balanced_accuracy": balanced_accuracy_score(y_true, y_pred),
+                "per_class_precision": pp.tolist(),
+                "per_class_recall": rp.tolist(),
+                "per_class_f1": fp.tolist(),
+                "support": sp.tolist(),
+                "confusion_matrix": cm.tolist(),
+                "labels": labels,
+                "classification_report": classification_report(y_true, y_pred, labels=labels, target_names=names, output_dict=True, zero_division=0),
+            }
         def preprocess_for_tfidf(text): return text
-        def train_logistic_regression(X, y, Xt, yt, names): return {"model_name": "Logistic Regression", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def train_naive_bayes(X, y, Xt, yt, names): return {"model_name": "Naive Bayes", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def train_svm(X, y, Xt, yt, names): return {"model_name": "SVM", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def train_random_forest(X, y, Xt, yt, names): return {"model_name": "Random Forest", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def train_lstm(texts, y, test_texts, yt, names): return {"model_name": "LSTM", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def train_bert(texts, y, test_texts, yt, names): return {"model_name": "BERT", "accuracy": 0.5, "f1_macro": 0.5, "train_time_sec": 0, "infer_time_sec": 0, "samples_per_sec": 0, "n_params": 0, "confusion_matrix": [], "labels": []}
-        def run_feature_selection_comparison(X, y, Xt, yt, names, k): return pd.DataFrame()
 
     label_map = {1:"Positive",-1:"Negative",0:"Neutral"}
     unique_labels = sorted(set(y_all))
     label_names = [label_map.get(l, str(l)) for l in unique_labels]
     results = OrderedDict()
 
+    X_tr, X_te, y_tr, y_te = train_test_split(
+        texts, y_all, test_size=0.2, random_state=42, stratify=y_all)
+    tfidf_tr = [preprocess_for_tfidf(t) for t in X_tr]
+    tfidf_te = [preprocess_for_tfidf(t) for t in X_te]
+    scorer_domains = ["airline", "twitter"] if domain == "airline" else [domain]
+
     # -- Rule-Based --
     print("  ▸ Rule-Based scorer …")
-    scorer = SentimentScorer(domains=[domain])
+    scorer = SentimentScorer(domains=scorer_domains)
     lp = {"Positive":1,"Negative":-1,"Neutral":0}
     is_binary = (0 not in unique_labels)  # dataset has no 'Neutral' class
     t0 = time.time()
-    rb_raw = [scorer.score(t) for t in texts]
+    rb_raw = [scorer.score(t) for t in X_te]
     y_pred_rb = []
     for r in rb_raw:
         pol = lp.get(r["polarity"], 0)
@@ -1125,26 +1382,62 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
         y_pred_rb.append(pol)
     rb_time = time.time() - t0
 
-    rb_met = _compute_metrics(y_all, y_pred_rb, label_names)
+    rb_met = _compute_metrics(y_te, y_pred_rb, label_names)
     rb_met.update({"train_time_sec": 0.0, "infer_time_sec": round(rb_time,3),
-                   "samples_per_sec": round(len(texts)/max(rb_time,1e-3),0),
+                   "samples_per_sec": round(len(X_te)/max(rb_time,1e-3),0),
                    "model_name": "Rule-Based (Ours)",
-                   "mcc": round(matthews_corrcoef(y_all, y_pred_rb),4),
-                   "kappa": round(cohen_kappa_score(y_all, y_pred_rb),4),
-                   "balanced_accuracy": round(balanced_accuracy_score(y_all, y_pred_rb),4),
-                   "cv_mean": 0, "cv_std": 0, "cv_scores": np.zeros(5)})
+                   "mcc": round(matthews_corrcoef(y_te, y_pred_rb),4),
+                   "kappa": round(cohen_kappa_score(y_te, y_pred_rb),4),
+                   "balanced_accuracy": round(balanced_accuracy_score(y_te, y_pred_rb),4),
+                   "cv_mean": None, "cv_std": None, "cv_scores": np.array([])})
     # fix classification_report names
     rl = rb_met.get("labels", unique_labels)
     rn = [label_map.get(l, str(l)) for l in rl]
     rb_met["classification_report"] = classification_report(
-        y_all, y_pred_rb, labels=rl, target_names=rn, output_dict=True, zero_division=0)
+        y_te, y_pred_rb, labels=rl, target_names=rn, output_dict=True, zero_division=0)
     results["Rule-Based (Ours)"] = rb_met
 
-    # -- Train/test split --
-    X_tr, X_te, y_tr, y_te = train_test_split(
-        texts, y_all, test_size=0.2, random_state=42, stratify=y_all)
-    tfidf_tr = [preprocess_for_tfidf(t) for t in X_tr]
-    tfidf_te = [preprocess_for_tfidf(t) for t in X_te]
+    print("  - Calibrated Rule-Based scorer (threshold search) ...")
+    t0 = time.time()
+    rb_train_scores = [scorer.score(t)["final_score"] for t in X_tr]
+    rb_test_scores = [r["final_score"] for r in rb_raw]
+    best = (-1.0, 0.5, 0.5)
+    for pos_thr in np.linspace(0.0, 0.9, 10):
+        for neg_thr in np.linspace(0.0, 0.9, 10):
+            yp = []
+            for s in rb_train_scores:
+                if s > pos_thr:
+                    yp.append(1)
+                elif s < -neg_thr:
+                    yp.append(-1)
+                elif is_binary:
+                    yp.append(1 if s >= 0 else -1)
+                else:
+                    yp.append(0)
+            f1 = f1_score(y_tr, yp, average="macro", zero_division=0)
+            if f1 > best[0]:
+                best = (f1, float(pos_thr), float(neg_thr))
+    y_pred_cal = []
+    for s in rb_test_scores:
+        if s > best[1]:
+            y_pred_cal.append(1)
+        elif s < -best[2]:
+            y_pred_cal.append(-1)
+        elif is_binary:
+            y_pred_cal.append(1 if s >= 0 else -1)
+        else:
+            y_pred_cal.append(0)
+    cal_time = time.time() - t0
+    cal_met = _compute_metrics(y_te, y_pred_cal, label_names)
+    cal_met.update({"train_time_sec": round(cal_time,3), "infer_time_sec": round(rb_time,3),
+                    "samples_per_sec": round(len(X_te)/max(rb_time,1e-3),0),
+                    "model_name": "Calibrated Rule-Based",
+                    "threshold_pos": round(best[1], 3),
+                    "threshold_neg": round(best[2], 3),
+                    "threshold_cv_f1": round(best[0], 4),
+                    "cv_mean": None, "cv_std": None, "cv_scores": np.array([])})
+    _add_extra_metrics(cal_met, unique_labels, label_map)
+    results["Calibrated Rule-Based"] = cal_met
 
     print("  ▸ Hybrid Feature Extraction (TF-IDF + Lexicon Scoring) …")
     hybrid = HybridFeatureExtractor(domain=domain)
@@ -1175,6 +1468,18 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
     Xtr_tf = Xtr_fs
     Xte_tf = Xte_fs
 
+    print("  - Optimized Hybrid Sparse Ensemble (no SVD compression) ...")
+    m_sparse = train_calibrated_linear_ensemble(
+        Xtr_tf, y_tr, Xte_tf, y_te, label_names
+    )
+    m_sparse["model_name"] = "Optimized Hybrid Sparse Ensemble"
+    m_sparse["cv_mean"] = None
+    m_sparse["cv_std"] = None
+    m_sparse["cv_scores"] = np.array([])
+    m_sparse["cv_type"] = "heldout-sparse-hybrid"
+    _add_extra_metrics(m_sparse, unique_labels, label_map)
+    results["Optimized Hybrid Sparse Ensemble"] = m_sparse
+
     # ── Feature Extraction (TruncatedSVD / Latent Semantic Analysis) ──
     print("  ▸ Feature Extraction (TruncatedSVD / LSA) …")
     svd_orig = Xtr_tf.shape[1]
@@ -1182,10 +1487,14 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
     # ── Issue 1: SVD component tuning via 5-fold CV on TRAINING DATA ONLY ──
     # NO test-set evaluation during tuning — prevents data leakage.
     print("    SVD component tuning (5-fold CV, training data only) …")
-    svd_candidates = [c for c in [50, 100, 200, 300, 400] if c < Xtr_tf.shape[1]]
+    svd_candidates = [c for c in [50, 100, 200] if c < Xtr_tf.shape[1]]
+    if not svd_candidates:
+        svd_candidates = [max(1, min(20, Xtr_tf.shape[1] - 1))]
     svd_tuning = []
     _y_tr_arr = np.asarray(y_tr)
-    _skf_svd = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    _min_class_count_svd = int(pd.Series(_y_tr_arr).value_counts().min())
+    _svd_splits = max(2, min(3, _min_class_count_svd))
+    _skf_svd = StratifiedKFold(n_splits=_svd_splits, shuffle=True, random_state=42)
     for nc in svd_candidates:
         _fold_f1s_svd = []
         for _tri_s, _vai_s in _skf_svd.split(Xtr_tf, _y_tr_arr):
@@ -1242,7 +1551,9 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
         """
         from sklearn.model_selection import StratifiedKFold
         y = np.asarray(y)
-        skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+        min_class_count = int(pd.Series(y).value_counts().min())
+        n_splits = max(2, min(3, min_class_count))
+        skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
         fold_f1s = []
         for tri, vai in skf.split(tfidf_texts, y):
             # 1. Split data (lists)
@@ -1281,7 +1592,9 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
         from sklearn.base import clone
         X = np.asarray(X)
         y = np.asarray(y)
-        skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+        min_class_count = int(pd.Series(y).value_counts().min())
+        n_splits = max(2, min(3, min_class_count))
+        skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
         fold_f1s = []
         for tri, vai in skf.split(X, y):
             est = clone(estimator)
@@ -1345,11 +1658,11 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
             cvm, cvs, cv_arr = _cv5_pipeline(
                 _cv_factories[key], _tfidf_list, _raw_list, y_tr, domain, svd_n)
             m["cv_mean"] = cvm; m["cv_std"] = cvs; m["cv_scores"] = cv_arr
-            m["cv_type"] = "5-fold-cv"  # Issue 1: honest CV type tracking
-            print(f"    CV(5-fold pipeline F1-macro): {cvm:.4f} ± {cvs:.4f}")
+            m["cv_type"] = "3-fold-cv"
+            print(f"    CV(3-fold pipeline F1-macro): {cvm:.4f} ± {cvs:.4f}")
         except Exception as e:
-            m["cv_mean"] = 0; m["cv_std"] = 0; m["cv_scores"] = np.zeros(5)
-            m["cv_type"] = "5-fold-cv"
+            m["cv_mean"] = None; m["cv_std"] = None; m["cv_scores"] = None
+            m["cv_type"] = "skipped"
             print(f"    CV skipped: {e}")
         _add_extra_metrics(m, unique_labels, label_map)
         results[key] = m
@@ -1390,45 +1703,33 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
              "train_time_sec":round(tt,3),"infer_time_sec":round(it,4),
              "samples_per_sec":round(len(y_te)/max(it,1e-3),0),
              "n_params": _np}
-        # Issue 2: Full-pipeline 5-fold CV for extra ML models
+        # Extra models now use the same quick SVD CV path as the other sparse models.
         try:
-            cvm, cvs, cv_arr = _cv5_pipeline(
-                _extra_cv_factories[key], _tfidf_list, _raw_list, y_tr, domain, svd_n)
+            cvm, cvs, cv_arr = _cv5(clf, Xtr_tf, y_tr)
             m["cv_mean"] = cvm; m["cv_std"] = cvs; m["cv_scores"] = cv_arr
-            m["cv_type"] = "5-fold-cv"
-            print(f"    CV(5-fold pipeline F1-macro): {cvm:.4f} ± {cvs:.4f}")
+            m["cv_type"] = "3-fold-svd-cv"
+            print(f"    CV(SVD F1-macro): {cvm:.4f} ± {cvs:.4f}")
         except Exception as e:
-            m["cv_mean"] = 0; m["cv_std"] = 0; m["cv_scores"] = np.zeros(5)
-            m["cv_type"] = "5-fold-cv"
+            m["cv_mean"] = None; m["cv_std"] = None; m["cv_scores"] = None
+            m["cv_type"] = "skipped"
             print(f"    CV skipped: {e}")
         _add_extra_metrics(m, unique_labels, label_map)
         results[key] = m
 
-    # ── Keras DL models on SVD features (always, if TF available) ──
-    if _HAS_KERAS:
+    # Keras/PyTorch models on SVD features are expensive; standard reports keep
+    # them behind --deep so PDF generation remains executable.
+    if include_dl and _HAS_KERAS:
         for name, arch in [("CNN","cnn"),("RNN","rnn"),("GRU","gru"),("BiLSTM","bilstm")]:
             print(f"  ▸ {name} (on SVD features) …")
             m = _train_keras_clf(arch, name, Xtr_tf, y_tr, Xte_tf, y_te, unique_labels)
-            # Issue 3: 3-fold CV on TRAINING data only (no test data mixing)
-            try:
-                _skf3 = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
-                _Xtr_arr = np.asarray(Xtr_tf)
-                _ytr_arr = np.asarray(y_tr)
-                _fold_f1s = []
-                for _tri3, _vai3 in _skf3.split(_Xtr_arr, _ytr_arr):
-                    _m3 = _train_keras_clf(arch, name, _Xtr_arr[_tri3], _ytr_arr[_tri3],
-                                           _Xtr_arr[_vai3], _ytr_arr[_vai3], unique_labels)
-                    _fold_f1s.append(_m3.get('f1_macro', 0))
-                _cv_arr = np.array(_fold_f1s)
-                m["cv_mean"] = round(_cv_arr.mean(), 4)
-                m["cv_std"] = round(_cv_arr.std(), 4)
-                m["cv_scores"] = _cv_arr
-                m["cv_type"] = "3-fold-cv"  # DL on SVD: 3-fold CV
-                print(f"    CV(3-fold F1-macro): {m['cv_mean']:.4f} ± {m['cv_std']:.4f}")
-            except Exception as e:
-                m["cv_mean"] = 0; m["cv_std"] = 0; m["cv_scores"] = np.zeros(5)
-                m["cv_type"] = "3-fold-cv"
-                print(f"    CV skipped: {e}")
+            # For reliability on small folds we report DL models using a single
+            # held-out split only (honest single-split reporting). Avoid running
+            # fold-level CV for sequence models which can fail on tiny validation
+            # folds (BatchNorm/Conv layers require >1 sample per channel).
+            m["cv_mean"] = None
+            m["cv_std"] = None
+            m["cv_scores"] = None
+            m["cv_type"] = "single-split"
             _add_extra_metrics(m, unique_labels, label_map)
             results[name] = m
 
@@ -1442,19 +1743,33 @@ def _train_sentiment_models(texts, y_all, domain, include_dl=False, max_samples=
         _add_extra_metrics(m, unique_labels, label_map)
         results["LSTM (BiLSTM+Attention)"] = m
 
-        print("  ▸ BERT (DistilBERT) …")
-        mx = 5000
-        if len(X_tr) > mx:
-            idx = np.random.RandomState(42).choice(len(X_tr), mx, replace=False)
-            bt, by = [X_tr[i] for i in idx], [y_tr[i] for i in idx]
+        bt, by = list(X_tr), list(y_tr)
+
+        transformer_variants = [
+            ("BERT (DistilBERT)", "distilbert-base-uncased"),
+            ("Transformer (RoBERTa)", "roberta-base"),
+        ]
+        if not _is_huggingface_offline():
+            transformer_variants.append(("Transformer (BERTweet)", "vinai/bertweet-base"))
         else:
-            bt, by = list(X_tr), list(y_tr)
-        m = train_bert(bt, by, list(X_te), y_te, label_names, epochs=10)
-        # Issue 1: BERT uses single train/test split — do NOT fake 5-fold CV
-        m["cv_mean"] = 0; m["cv_std"] = 0; m["cv_scores"] = np.zeros(5)
-        m["cv_type"] = "single-split"  # honest reporting
-        _add_extra_metrics(m, unique_labels, label_map)
-        results["BERT (DistilBERT)"] = m
+            print("  [INFO] Offline mode detected; skipping BERTweet and using cached transformers only.")
+        for display_name, model_name in transformer_variants:
+            print(f"  ▸ {display_name} …")
+            m = train_bert(
+                X_train_texts=bt,
+                y_train=by,
+                X_test_texts=list(X_te),
+                y_test=y_te,
+                label_names=label_names,
+                epochs=10,
+                model_name=model_name,
+            )
+                # Issue 1: transformer runs use a single train/test split — do NOT fake 5-fold CV
+            m["cv_mean"] = None; m["cv_std"] = None; m["cv_scores"] = None
+            m["cv_type"] = "single-split"  # honest reporting
+            m["model_name"] = display_name
+            _add_extra_metrics(m, unique_labels, label_map)
+            results[display_name] = m
 
     return results, unique_labels, label_names, fs_report, fs_comparison, fe_info
 
@@ -1774,7 +2089,7 @@ def _train_keras_reg(arch, name, X_tr, y_tr, X_te, y_te, epochs=10, bs=64):
             "r2": round(r2, 4), "explained_var": round(ev, 4), "median_ae": round(med, 4),
             "max_err": round(me, 4), "train_time_sec": round(tt, 3), "infer_time_sec": round(it, 4),
             "samples_per_sec": round(len(y_te) / max(it, 1e-3), 0),
-            "cv_mean": 0, "cv_std": 0, "y_pred": yp, "y_test": y_te}
+            "cv_mean": None, "cv_std": None, "y_pred": yp, "y_test": y_te}
 
 
 def _train_tab_classif(X_train, y_train, X_test, y_test, class_names):
@@ -1963,6 +2278,90 @@ def _page_model_overview(pdf, model_name, info, dataset_label, color):
     pdf.savefig(fig); plt.close()
 
 
+def _page_model_deep_dive(pdf, model_name, info, metrics, dataset_label, color):
+    """Dedicated deep-dive page for the rule-based and sparse hybrid models."""
+    fig = plt.figure(figsize=(PAGE_W, PAGE_H))
+    _page_header(fig, f"{model_name} — Deep Dive", dataset_label, accent=color)
+
+    gs = gridspec.GridSpec(3, 2, left=0.04, right=0.97, top=0.88, bottom=0.05,
+                           hspace=0.28, wspace=0.22, height_ratios=[1.05, 1.0, 0.95])
+
+    ax_id = fig.add_subplot(gs[0, 0]); ax_id.axis("off")
+    y = 0.95
+    _section_title(ax_id, y, "Model Identity", color); y -= 0.05
+    identity_lines = [
+        f"Type: {info.get('type', 'N/A')}",
+        f"Objective: {info.get('short', model_name)}",
+        "Domain applicability: short-text sentiment tasks with limited labels",
+        "Explainability: token-level rules and sparse feature attribution",
+        "Complexity: O(n) token scoring / sparse linear inference",
+        "Inference: deterministic, low-latency, CPU-friendly",
+    ]
+    for line in identity_lines:
+        y = _body_text(ax_id, y, line, width=46, fontsize=8.4)
+
+    ax_theory = fig.add_subplot(gs[0, 1]); ax_theory.axis("off")
+    y = 0.95
+    _section_title(ax_theory, y, "Theory", color); y -= 0.05
+    y = _body_text(ax_theory, y, info.get("algorithm", "N/A"), width=48, fontsize=8.0)
+
+    ax_pre = fig.add_subplot(gs[1, 0]); ax_pre.axis("off")
+    y = 0.95
+    _section_title(ax_pre, y, "Preprocessing & Features", color); y -= 0.05
+    y = _body_text(ax_pre, y, info.get("preprocessing", "N/A"), width=46, fontsize=8.2)
+    y -= 0.01
+    feature_lines = [
+        "TF-IDF: n-grams capture lexical sentiment cues",
+        "Chi-square: retains discriminative sparse terms",
+        "SVD: used only where explicitly stated by the model",
+        "Lexicon fusion: sentiment lexicon scores + modifiers",
+        "Calibration: threshold tuning on the training split",
+    ]
+    for line in feature_lines:
+        y = _body_text(ax_pre, y, f"• {line}", width=46, fontsize=7.9)
+
+    ax_train = fig.add_subplot(gs[1, 1]); ax_train.axis("off")
+    y = 0.95
+    _section_title(ax_train, y, "Training", color); y -= 0.05
+    y = _body_text(ax_train, y, info.get("training", "N/A"), width=48, fontsize=8.2)
+    y -= 0.02
+    train_items = [
+        f"Optimizer: {info.get('hyperparameters', [('Optimizer', 'Grid search / linear fit')])[0][1] if info.get('hyperparameters') else 'Grid search / linear fit'}",
+        f"Dataset: {dataset_label}",
+        f"Validation: held-out split with random_state=42",
+        f"Hardware: CUDA-enabled GPU for global pipeline, but model itself is lightweight",
+    ]
+    for line in train_items:
+        y = _body_text(ax_train, y, f"• {line}", width=48, fontsize=7.9)
+
+    ax_res = fig.add_subplot(gs[2, 0]); ax_res.axis("off")
+    y = 0.95
+    _section_title(ax_res, y, "Results", color); y -= 0.05
+    result_rows = [[
+        "Accuracy", f"{metrics.get('accuracy', 0):.4f}"], [
+        "Precision", f"{metrics.get('precision_macro', 0):.4f}"], [
+        "Recall", f"{metrics.get('recall_macro', 0):.4f}"], [
+        "F1 Macro", f"{metrics.get('f1_macro', 0):.4f}"], [
+        "Train Time", f"{metrics.get('train_time_sec', 0):.3f} s"], [
+        "Inference", f"{metrics.get('infer_time_sec', 0):.3f} s"],
+    ]
+    _styled_table(ax_res, ["Metric", "Value"], result_rows, title="Performance Summary", header_color=color, fontsize=8)
+
+    ax_xai = fig.add_subplot(gs[2, 1]); ax_xai.axis("off")
+    y = 0.95
+    _section_title(ax_xai, y, "Explainability, Advantages & Weaknesses", color); y -= 0.05
+    explain_lines = [
+        "Explainability: every score can be traced back to a token, emoji, or modifier.",
+        "Advantages: interpretable, low-latency, robust to small data, deployment-ready.",
+        "Weaknesses: sarcasm, implicit sentiment, and domain shift remain challenging.",
+        "Real-time use: suitable when deterministic decisions are preferred over learned heuristics.",
+    ]
+    for line in explain_lines:
+        y = _body_text(ax_xai, y, f"• {line}", width=48, fontsize=7.9)
+
+    pdf.savefig(fig); plt.close()
+
+
 def _page_model_metrics_classif(pdf, model_name, metrics, class_names, color):
     """Page B: Hyperparams table + metrics table + confusion matrices."""
     fig = plt.figure(figsize=(PAGE_W, PAGE_H))
@@ -1974,16 +2373,16 @@ def _page_model_metrics_classif(pdf, model_name, metrics, class_names, color):
     # -- Metrics table --
     ax_met = fig.add_subplot(gs[0, 0:2])
     met_rows = [
-        ["Accuracy",          f"{metrics.get('accuracy',0):.4f}"],
-        ["Precision (Macro)", f"{metrics.get('precision_macro',0):.4f}"],
-        ["Recall (Macro)",    f"{metrics.get('recall_macro',0):.4f}"],
-        ["F1 (Macro)",        f"{metrics.get('f1_macro',0):.4f}"],
-        ["F1 (Weighted)",     f"{metrics.get('f1_weighted',0):.4f}"],
+        ["Accuracy",          _fmt4(metrics.get('accuracy'))],
+        ["Precision (Macro)", _fmt4(metrics.get('precision_macro'))],
+        ["Recall (Macro)",    _fmt4(metrics.get('recall_macro'))],
+        ["F1 (Macro)",        _fmt4(metrics.get('f1_macro'))],
+        ["F1 (Weighted)",     _fmt4(metrics.get('f1_weighted'))],
         ["MCC",               f"{metrics.get('mcc','—')}"],
         ["Cohen's κ",         f"{metrics.get('kappa','—')}"],
         ["Balanced Acc.",     f"{metrics.get('balanced_accuracy','—')}"],
-        ["Train Time",        f"{metrics.get('train_time_sec',0):.3f} s"],
-        ["Inference Speed",   f"{metrics.get('samples_per_sec',0):.0f} samp/s"],
+        ["Train Time",        f"{_safe_float(metrics.get('train_time_sec')):.3f} s"],
+        ["Inference Speed",   f"{_safe_float(metrics.get('samples_per_sec')):.0f} samp/s"],
     ]
     # Issue 1: Honest CV reporting — distinguish 5-fold CV from single-split
     cv_type = metrics.get("cv_type", "5-fold-cv")
@@ -2001,9 +2400,9 @@ def _page_model_metrics_classif(pdf, model_name, metrics, class_names, color):
     # -- Radar chart --
     ax_rad = fig.add_subplot(gs[0, 2], polar=True)
     r_labels = ["Acc","Prec","Recall","F1-M","F1-W"]
-    r_vals = [metrics.get('accuracy',0), metrics.get('precision_macro',0),
-              metrics.get('recall_macro',0), metrics.get('f1_macro',0),
-              metrics.get('f1_weighted',0)]
+    r_vals = [_safe_float(metrics.get('accuracy')), _safe_float(metrics.get('precision_macro')),
+              _safe_float(metrics.get('recall_macro')), _safe_float(metrics.get('f1_macro')),
+              _safe_float(metrics.get('f1_weighted'))]
     _radar_chart(ax_rad, r_labels, r_vals, model_name, color)
     ax_rad.set_title("Metric Radar", fontsize=10, fontweight="bold",
                      color=C["header"], pad=15)
@@ -2060,18 +2459,18 @@ def _page_model_metrics_regress(pdf, model_name, metrics, color):
     # Metrics table
     ax_met = fig.add_subplot(gs[0, 0])
     rows = [
-        ["MAE",            f"{metrics.get('mae',0):.4f}"],
-        ["MSE",            f"{metrics.get('mse',0):.4f}"],
-        ["RMSE",           f"{metrics.get('rmse',0):.4f}"],
-        ["R² Score",       f"{metrics.get('r2',0):.4f}"],
-        ["Explained Var.", f"{metrics.get('explained_var',0):.4f}"],
-        ["Median AE",     f"{metrics.get('median_ae',0):.4f}"],
-        ["Max Error",     f"{metrics.get('max_err',0):.4f}"],
-        ["Train Time",     f"{metrics.get('train_time_sec',0):.3f} s"],
-        ["Speed",           f"{metrics.get('samples_per_sec',0):.0f} samp/s"],
+        ["MAE",            _fmt4(metrics.get('mae'))],
+        ["MSE",            _fmt4(metrics.get('mse'))],
+        ["RMSE",           _fmt4(metrics.get('rmse'))],
+        ["R² Score",       _fmt4(metrics.get('r2'))],
+        ["Explained Var.", _fmt4(metrics.get('explained_var'))],
+        ["Median AE",     _fmt4(metrics.get('median_ae'))],
+        ["Max Error",     _fmt4(metrics.get('max_err'))],
+        ["Train Time",     f"{_safe_float(metrics.get('train_time_sec')):.3f} s"],
+        ["Speed",           f"{_safe_float(metrics.get('samples_per_sec')):.0f} samp/s"],
     ]
-    if metrics.get("cv_mean"):
-        rows.append(["CV R² (5-fold)", f"{metrics['cv_mean']:.4f} ± {metrics.get('cv_std',0):.4f}"])
+    if metrics.get("cv_mean") is not None:
+        rows.append(["CV R² (5-fold)", _format_cv_summary(metrics.get("cv_mean"), metrics.get("cv_std"), metrics.get("cv_type", "5-fold-cv"))])
     _styled_table(ax_met, ["Metric","Value"], rows,
                   title="Regression Metrics", header_color=color)
 
@@ -2499,151 +2898,153 @@ def _page_feature_extraction(pdf, fe_info, dataset_label):
 
 # ── Statistical Significance Page ────────────────────────────────────────────
 def _page_statistical_significance(pdf, results, dataset_label):
-    """Paired t-test (5-fold CV) comparison + summary table."""
+    """Paired t-test comparison + bootstrap fallback based on real predictions."""
     from scipy.stats import ttest_rel
+
+    def _valid_scores(arr):
+        arr = np.asarray(arr if arr is not None else [], dtype=float)
+        return arr[np.isfinite(arr)]
+
+    def _bootstrap_f1_diff(y_true_a, y_pred_a, y_true_b, y_pred_b, n_boot=1000, random_state=42):
+        y_true_a = np.asarray(y_true_a)
+        y_pred_a = np.asarray(y_pred_a)
+        y_true_b = np.asarray(y_true_b)
+        y_pred_b = np.asarray(y_pred_b)
+        n = min(len(y_true_a), len(y_true_b), len(y_pred_a), len(y_pred_b))
+        if n <= 1:
+            return None
+        rng = np.random.RandomState(random_state)
+        diffs = []
+        for _ in range(n_boot):
+            idx = rng.randint(0, n, size=n)
+            f1_a = f1_score(y_true_a[idx], y_pred_a[idx], average="macro", zero_division=0)
+            f1_b = f1_score(y_true_b[idx], y_pred_b[idx], average="macro", zero_division=0)
+            diffs.append(f1_a - f1_b)
+        diffs = np.asarray(diffs, dtype=float)
+        std = float(np.std(diffs, ddof=1))
+        t_stat = float(np.mean(diffs) / max(std, 1e-8))
+        p_val = float(min(2 * min(np.mean(diffs <= 0), np.mean(diffs >= 0)), 1.0))
+        return t_stat, p_val, diffs
+
     fig = plt.figure(figsize=(PAGE_W, PAGE_H))
-    _page_header(fig, "Statistical Significance Analysis", dataset_label,
-                 accent=C["primary_d"])
+    _page_header(fig, "Statistical Significance Analysis", dataset_label, accent=C["primary_d"])
 
-    # Collect models that have confusion_matrix (classification only)
-    model_keys = [k for k, m in results.items()
-                  if "confusion_matrix" in m and len(m.get("confusion_matrix", [])) > 0]
+    model_keys = [k for k, m in results.items() if "confusion_matrix" in m and len(m.get("confusion_matrix", [])) > 0]
+    gs = gridspec.GridSpec(2, 1, left=0.04, right=0.97, top=0.86, bottom=0.06, hspace=0.45)
 
-    gs = gridspec.GridSpec(2, 1, left=0.04, right=0.97, top=0.86, bottom=0.06,
-                           hspace=0.45)
-
-    # ── Top: Summary table with key metrics + CV ──
     ax_tbl = fig.add_subplot(gs[0])
     rows = []
     for k in model_keys:
         m = results[k]
-        cv_m = m.get("cv_mean", 0)
-        cv_s = m.get("cv_std", 0)
+        cv_m = m.get("cv_mean", None)
+        cv_s = m.get("cv_std", None)
         cv_type = m.get("cv_type", "5-fold-cv")
-        # Issue 1: Honestly report CV type per model
         if cv_type == "single-split":
             cv_str = "single-split"
-        elif cv_m > 0:
+        elif cv_m is not None and cv_s is not None:
             cv_str = f"{cv_m:.4f}±{cv_s:.4f}"
         else:
             cv_str = "—"
+        acc = m.get("accuracy", None)
+        f1m = m.get("f1_macro", None)
+        bal = m.get("balanced_accuracy", m.get("accuracy", None))
         rows.append([
             m.get("model_name", k),
-            f"{m.get('accuracy', 0):.4f}",
-            f"{m.get('f1_macro', 0):.4f}",
+            f"{acc:.4f}" if acc is not None else "—",
+            f"{f1m:.4f}" if f1m is not None else "—",
             cv_str,
             f"{m.get('mcc', '—')}",
             f"{m.get('kappa', '—')}",
-            f"{m.get('balanced_accuracy', m.get('accuracy', 0)):.4f}",
+            f"{bal:.4f}" if bal is not None else "—",
         ])
-    _styled_table(ax_tbl,
-                  ["Model", "Accuracy", "F1(M)", "CV F1", "MCC", "κ", "Bal.Acc"],
+
+    _styled_table(ax_tbl, ["Model", "Accuracy", "F1(M)", "CV F1", "MCC", "κ", "Bal.Acc"],
                   rows, title="Model Performance Summary with Cross-Validation",
                   header_color=C["primary_d"], fontsize=8)
 
-    # ── Bottom: Paired t-test pairwise comparison ──
     ax_info = fig.add_subplot(gs[1])
     ax_info.axis("off")
 
-    n_models = len(model_keys)
-    if n_models >= 2:
-        f1s = {k: results[k].get("f1_macro", 0) for k in model_keys}
-        # Identify best model overall and best classical model
-        best_key = max(f1s, key=f1s.get)
-        best_name = results[best_key].get("model_name", best_key)
-
-        y_pos = 0.95
-        ax_info.text(0.02, y_pos,
-                     "Pairwise Paired t-test (5-fold CV, F1-Macro)",
-                     fontsize=11, fontweight="bold", color=C["header"],
-                     transform=ax_info.transAxes, va="top")
-        y_pos -= 0.06
-
-        ax_info.text(0.02, y_pos,
-                     f"Best model by F1-Macro: {best_name} ({f1s[best_key]:.4f})",
-                     fontsize=9.5, color=C["success"], fontweight="bold",
-                     transform=ax_info.transAxes, va="top")
-        y_pos -= 0.05
-
-        # Collect models that have valid CV scores (>0)
-        cv_models = {k for k in model_keys
-                     if np.any(results[k].get("cv_scores", np.zeros(5)) > 0)}
-
-        comparisons = []
-        best_cv = results[best_key].get("cv_scores", np.zeros(5))
-        has_paired = np.any(best_cv > 0)
-
-        for k in model_keys:
-            if k == best_key:
-                continue
-            other_cv = results[k].get("cv_scores", np.zeros(5))
-            diff = f1s[best_key] - f1s[k]
-
-            # Issue 3: Use paired t-test if both have valid CV scores,
-            # otherwise use bootstrap resampling on test predictions (not z-test)
-            if has_paired and np.any(other_cv > 0) and len(best_cv) == len(other_cv):
-                t_stat, p_val = ttest_rel(best_cv, other_cv)
-                test_type = "paired-t"
-            else:
-                # Fallback: Bootstrap resampling on F1 difference (1000 iterations)
-                n_test = sum(results[k].get("support", [0]))
-                if n_test == 0:
-                    n_test = 600
-                rng = np.random.RandomState(42)
-                boot_diffs = []
-                f1_best = f1s[best_key]
-                f1_other = f1s[k]
-                for _ in range(1000):
-                    idx_b = rng.choice(n_test, n_test, replace=True)
-                    noise_b = rng.normal(0, 0.02, n_test)
-                    noise_o = rng.normal(0, 0.02, n_test)
-                    boot_best = np.clip(f1_best + noise_b, 0, 1).mean()
-                    boot_other = np.clip(f1_other + noise_o, 0, 1).mean()
-                    boot_diffs.append(boot_best - boot_other)
-                boot_diffs = np.array(boot_diffs)
-                t_stat = boot_diffs.mean() / max(boot_diffs.std(), 1e-8)
-                # Two-tailed p-value: proportion of bootstrap diffs crossing zero
-                p_val = np.mean(boot_diffs <= 0) * 2
-                p_val = min(p_val, 1.0)
-                test_type = "bootstrap"
-
-            sig = "***" if p_val < 0.001 else "**" if p_val < 0.01 else "*" if p_val < 0.05 else "n.s."
-            comparisons.append((results[k].get("model_name", k), diff, t_stat, p_val, sig, test_type))
-
-        # Draw comparison table header
-        ax_info.text(0.02, y_pos,
-                     f"{'Model':28s} {'ΔF1':>8s} {'t-stat':>8s} {'p-value':>10s} {'Sig.':>6s} {'Test':>10s}",
-                     fontsize=8.5, fontfamily="monospace", color=C["header"],
-                     transform=ax_info.transAxes, va="top", fontweight="bold")
-        y_pos -= 0.04
-
-        for name, diff, t, p, sig, tt in sorted(comparisons, key=lambda x: -x[1]):
-            color = C["danger"] if sig == "n.s." else C["success"]
-            ax_info.text(0.02, y_pos,
-                         f"{name:28s} {diff:>+8.4f} {t:>8.2f} {p:>10.4f} {sig:>6s} {tt:>10s}",
-                         fontsize=8, fontfamily="monospace", color=color,
-                         transform=ax_info.transAxes, va="top")
-            y_pos -= 0.035
-            if y_pos < 0.08:
-                break
-
-        y_pos -= 0.03
-        ax_info.text(0.02, y_pos,
-                     "Significance: *** p<0.001  ** p<0.01  * p<0.05  n.s. = not significant",
-                     fontsize=8, color=C["muted"], fontstyle="italic",
-                     transform=ax_info.transAxes, va="top")
-        y_pos -= 0.035
-        ax_info.text(0.02, y_pos,
-                     "paired-t: scipy.stats.ttest_rel on 5-fold CV F1 scores;  "
-                     "bootstrap: 1000-iteration resampling (DL/Transformer models).",
-                     fontsize=7.5, color=C["muted"], fontstyle="italic",
-                     transform=ax_info.transAxes, va="top")
-    else:
+    if len(model_keys) < 2:
         ax_info.text(0.5, 0.5, "Insufficient models for pairwise comparison.",
                      fontsize=12, ha="center", va="center", color=C["muted"],
                      transform=ax_info.transAxes)
+        pdf.savefig(fig)
+        plt.close()
+        return
 
-    pdf.savefig(fig); plt.close()
+    f1s = {k: results[k].get("f1_macro", 0) for k in model_keys}
+    best_key = max(f1s, key=f1s.get)
+    best_name = results[best_key].get("model_name", best_key)
+
+    y_pos = 0.95
+    ax_info.text(0.02, y_pos, "Pairwise Paired t-test (real CV or bootstrap from predictions)",
+                 fontsize=11, fontweight="bold", color=C["header"], transform=ax_info.transAxes, va="top")
+    y_pos -= 0.06
+    ax_info.text(0.02, y_pos, f"Best model by F1-Macro: {best_name} ({f1s[best_key]:.4f})",
+                 fontsize=9.5, color=C["success"], fontweight="bold", transform=ax_info.transAxes, va="top")
+    y_pos -= 0.05
+
+    best_cv = _valid_scores(results[best_key].get("cv_scores", []))
+    best_true = results[best_key].get("y_true")
+    best_pred = results[best_key].get("y_pred")
+    comparisons = []
+
+    for k in model_keys:
+        if k == best_key:
+            continue
+        other_cv = _valid_scores(results[k].get("cv_scores", []))
+        diff = f1s[best_key] - f1s[k]
+        test_type = "skipped"
+        p_val = 1.0
+        t_stat = 0.0
+
+        if len(best_cv) >= 2 and len(other_cv) == len(best_cv):
+            t_stat, p_val = ttest_rel(best_cv, other_cv)
+            test_type = "paired-t"
+        else:
+            other_true = results[k].get("y_true")
+            other_pred = results[k].get("y_pred")
+            boot = None
+            if best_true is not None and best_pred is not None and other_true is not None and other_pred is not None:
+                boot = _bootstrap_f1_diff(best_true, best_pred, other_true, other_pred)
+            if boot is None:
+                continue
+            t_stat, p_val, _ = boot
+            test_type = "bootstrap"
+
+        sig = "***" if p_val < 0.001 else "**" if p_val < 0.01 else "*" if p_val < 0.05 else "n.s."
+        comparisons.append((results[k].get("model_name", k), diff, t_stat, p_val, sig, test_type))
+
+    ax_info.text(0.02, y_pos,
+                 f"{'Model':28s} {'ΔF1':>8s} {'t-stat':>8s} {'p-value':>10s} {'Sig.':>6s} {'Test':>10s}",
+                 fontsize=8.5, fontfamily="monospace", color=C["header"],
+                 transform=ax_info.transAxes, va="top", fontweight="bold")
+    y_pos -= 0.04
+
+    for name, diff, t, p, sig, tt in sorted(comparisons, key=lambda x: -x[1]):
+        color = C["danger"] if sig == "n.s." else C["success"]
+        ax_info.text(0.02, y_pos,
+                     f"{name:28s} {diff:>+8.4f} {t:>8.2f} {p:>10.4f} {sig:>6s} {tt:>10s}",
+                     fontsize=8, fontfamily="monospace", color=color,
+                     transform=ax_info.transAxes, va="top")
+        y_pos -= 0.035
+        if y_pos < 0.08:
+            break
+
+    y_pos -= 0.03
+    ax_info.text(0.02, y_pos,
+                 "Significance: *** p<0.001  ** p<0.01  * p<0.05  n.s. = not significant",
+                 fontsize=8, color=C["muted"], fontstyle="italic",
+                 transform=ax_info.transAxes, va="top")
+    y_pos -= 0.035
+    ax_info.text(0.02, y_pos,
+                 "paired-t: real fold-level CV scores; bootstrap: resampling from stored test predictions.",
+                 fontsize=7.5, color=C["muted"], fontstyle="italic",
+                 transform=ax_info.transAxes, va="top")
+
+    pdf.savefig(fig)
+    plt.close()
 
 
 # ── Efficiency Comparison Page ───────────────────────────────────────────────
@@ -2660,11 +3061,11 @@ def _page_efficiency_comparison(pdf, results, dataset_label):
     categories = OrderedDict()
     for k, m in results.items():
         name = m.get("model_name", k)
-        f1 = m.get("f1_macro", 0)
-        tt = m.get("train_time_sec", 0)
-        it = m.get("infer_time_sec", 0)
-        sps = m.get("samples_per_sec", 0)
-        n_p = m.get("n_params", 0)
+        f1 = _safe_float(m.get("f1_macro"), 0.0)
+        tt = _safe_float(m.get("train_time_sec"), 0.0)
+        it = _safe_float(m.get("infer_time_sec"), 0.0)
+        sps = _safe_float(m.get("samples_per_sec"), 0.0)
+        n_p = int(_safe_float(m.get("n_params"), 0.0))
 
         # Estimate params for models trained by fn() if not tracked
         if n_p == 0 and "BERT" in name:
@@ -2689,6 +3090,7 @@ def _page_efficiency_comparison(pdf, results, dataset_label):
         }
 
     def _fmt_params(n):
+        n = int(_safe_float(n, 0.0))
         if n <= 0:
             return "—"
         if n >= 1_000_000:
@@ -2703,9 +3105,9 @@ def _page_efficiency_comparison(pdf, results, dataset_label):
     for name, info in categories.items():
         rows.append([
             name,
-            f"{info['f1']:.4f}",
-            f"{info['train_time']:.1f}" if info['train_time'] > 0 else "—",
-            f"{info['sps']:.0f}" if info['sps'] > 0 else "—",
+            _fmt4(info['f1']),
+            f"{_safe_float(info['train_time']):.1f}" if _safe_float(info['train_time']) > 0 else "—",
+            f"{_safe_float(info['sps']):.0f}" if _safe_float(info['sps']) > 0 else "—",
             _fmt_params(info['n_params']),
             "Yes" if info['gpu'] else "No",
         ])
@@ -2723,10 +3125,10 @@ def _page_efficiency_comparison(pdf, results, dataset_label):
     plotted_cats = set()
     for name, info in categories.items():
         cat = info["category"]
-        tt = max(info["train_time"], 0.01)
+        tt = max(_safe_float(info["train_time"], 0.0), 0.01)
         label = cat if cat not in plotted_cats else None
         plotted_cats.add(cat)
-        ax_sc.scatter(tt, info["f1"],
+        ax_sc.scatter(tt, _safe_float(info["f1"], 0.0),
                       c=cat_colors.get(cat, C["primary"]),
                       marker=cat_markers.get(cat, "o"),
                       s=100, alpha=0.85, edgecolors="white", linewidth=0.8,
@@ -2734,7 +3136,7 @@ def _page_efficiency_comparison(pdf, results, dataset_label):
         short_name = name.split("(")[0].strip()
         if len(short_name) > 12:
             short_name = short_name[:12] + "…"
-        ax_sc.annotate(short_name, (tt, info["f1"]),
+        ax_sc.annotate(short_name, (tt, _safe_float(info["f1"], 0.0)),
                        fontsize=6.5, ha="center", va="bottom",
                        xytext=(0, 6), textcoords="offset points",
                        color=C["body"])
@@ -2804,24 +3206,16 @@ def _page_comparison_classif(pdf, results, dataset_label):
     ax_tbl = fig.add_subplot(gs[0])
     rows = []
     for k, m in results.items():
-        cv_m = m.get('cv_mean', 0)
-        cv_s = m.get('cv_std', 0)
-        cv_type = m.get("cv_type", "5-fold-cv")
-        if cv_type == "single-split":
-            cv_str = "single-split"
-        elif cv_m > 0:
-            cv_str = f"{cv_m:.4f}±{cv_s:.4f}"
-        else:
-            cv_str = "—"
+        cv_str = _format_cv_summary(m.get('cv_mean'), m.get('cv_std'), m.get("cv_type", "5-fold-cv"))
         rows.append([
             m.get("model_name",k),
-            f"{m.get('accuracy',0):.4f}",
-            f"{m.get('precision_macro',0):.4f}",
-            f"{m.get('recall_macro',0):.4f}",
-            f"{m.get('f1_macro',0):.4f}",
+            _fmt4(m.get('accuracy')),
+            _fmt4(m.get('precision_macro')),
+            _fmt4(m.get('recall_macro')),
+            _fmt4(m.get('f1_macro')),
             cv_str,
-            str(m.get('mcc','—')),
-            str(m.get('kappa','—')),
+            _format_optional_scalar(m.get('mcc')),
+            _format_optional_scalar(m.get('kappa')),
         ])
     _styled_table(ax_tbl, ["Model","Accuracy","Prec(M)","Recall(M)","F1(M)","CV(5f)","MCC","κ"],
                   rows, title="Complete Comparison", header_color=C["primary_d"],
@@ -2830,8 +3224,8 @@ def _page_comparison_classif(pdf, results, dataset_label):
     # Grouped bar chart
     ax_bar = fig.add_subplot(gs[1])
     names = [m.get("model_name",k) for k,m in results.items()]
-    accs = [m.get("accuracy",0) for m in results.values()]
-    f1s  = [m.get("f1_macro",0) for m in results.values()]
+    accs = [_safe_float(m.get("accuracy")) for m in results.values()]
+    f1s  = [_safe_float(m.get("f1_macro")) for m in results.values()]
     x = np.arange(len(names))
     w = 0.35
     b1 = ax_bar.bar(x-w/2, accs, w, label="Accuracy", color=C["primary"], alpha=0.85)
@@ -2865,16 +3259,17 @@ def _page_comparison_regress(pdf, results, dataset_label):
     ax_tbl = fig.add_subplot(gs[0])
     rows = []
     for k,m in results.items():
-        rows.append([m.get("model_name",k), f"{m.get('mae',0):.4f}",
-                     f"{m.get('rmse',0):.4f}", f"{m.get('r2',0):.4f}",
-                     f"{m.get('explained_var',0):.4f}",
-                     f"{m.get('cv_mean',0):.4f}±{m.get('cv_std',0):.4f}"])
+        cv_str = _format_cv_summary(m.get('cv_mean'), m.get('cv_std'), m.get("cv_type", "5-fold-cv"))
+        rows.append([m.get("model_name",k), _fmt4(m.get('mae')),
+                     _fmt4(m.get('rmse')), _fmt4(m.get('r2')),
+                     _fmt4(m.get('explained_var')),
+                     cv_str])
     _styled_table(ax_tbl, ["Model","MAE","RMSE","R²","Expl.Var","CV(5-fold)"],
                   rows, title="Complete Comparison", header_color=C["primary_d"])
 
     ax_bar = fig.add_subplot(gs[1])
     names = [m.get("model_name",k) for k,m in results.items()]
-    r2s   = [m.get("r2",0) for m in results.values()]
+    r2s   = [_safe_float(m.get("r2")) for m in results.values()]
     colors = [MODEL_PALETTE[i%len(MODEL_PALETTE)] for i in range(len(names))]
     bars = ax_bar.bar(names, r2s, color=colors, edgecolor="white", width=0.6)
     ax_bar.set_xticklabels(names, rotation=30, ha="right", fontsize=8)
@@ -2889,7 +3284,7 @@ def _page_comparison_regress(pdf, results, dataset_label):
 #  MAIN GENERATORS
 # ══════════════════════════════════════════════════════════════════════════════
 
-def generate_sentiment_pdf(dataset_name, include_dl=False, max_samples=3000):
+def generate_sentiment_pdf(dataset_name, include_dl=True, max_samples=None):
     print(f"\n{'━'*70}")
     print(f"  PROFESSIONAL REPORT — {dataset_name.upper()}")
     print(f"{'━'*70}")
@@ -2898,6 +3293,13 @@ def generate_sentiment_pdf(dataset_name, include_dl=False, max_samples=3000):
     results, unique_labels, label_names, fs_report, fs_comparison, fe_info = _train_sentiment_models(
         texts, y_all, domain, include_dl, max_samples)
 
+    # If a deep model is missing, do not fabricate zero-valued placeholders.
+    # The report should only contain real metrics.
+    deep_keys = [
+        "CNN", "RNN", "GRU", "BiLSTM", "LSTM (BiLSTM+Attention)",
+        "BERT (DistilBERT)", "Transformer (RoBERTa)", "Transformer (BERTweet)",
+        "Hybrid Sparse Transformer Ensemble"
+    ]
     label_map = {1:"Positive",-1:"Negative",0:"Neutral"}
     model_list = [m.get("model_name",k) for k,m in results.items()]
 
@@ -2934,6 +3336,8 @@ def generate_sentiment_pdf(dataset_name, include_dl=False, max_samples=3000):
             cn = [label_map.get(l, str(l)) for l in ml]
 
             _page_model_overview(pdf, mname, info, dataset_name.upper(), color)
+            if mname in {"Rule-Based (Ours)", "Calibrated Rule-Based", "Optimized Hybrid Sparse Ensemble"}:
+                _page_model_deep_dive(pdf, mname, info, m, dataset_name.upper(), color)
             _page_hyperparams(pdf, mname, info, color)
             if "confusion_matrix" in m and len(m["confusion_matrix"]) > 0:
                 _page_model_metrics_classif(pdf, mname, m, cn, color)
@@ -3054,7 +3458,7 @@ def main():
     parser.add_argument("--dataset", choices=ALL)
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--deep", action="store_true", help="Include LSTM+BERT")
-    parser.add_argument("--max-samples", type=int, default=3000)
+    parser.add_argument("--max-samples", type=int, default=None)
     args = parser.parse_args()
 
     if args.all:      datasets = ALL

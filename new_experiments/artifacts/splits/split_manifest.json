@@ -1,0 +1,94 @@
+{
+  "IMDb": {
+    "n_total": 1000,
+    "n_train": 700,
+    "n_val": 150,
+    "n_test": 150,
+    "label_distribution_total": {
+      "1": 500,
+      "0": 500
+    },
+    "label_distribution_train": {
+      "1": 350,
+      "0": 350
+    },
+    "label_distribution_val": {
+      "0": 75,
+      "1": 75
+    },
+    "label_distribution_test": {
+      "0": 75,
+      "1": 75
+    }
+  },
+  "Airline": {
+    "n_total": 1000,
+    "n_train": 700,
+    "n_val": 150,
+    "n_test": 150,
+    "label_distribution_total": {
+      "0": 333,
+      "2": 333,
+      "1": 334
+    },
+    "label_distribution_train": {
+      "1": 234,
+      "0": 233,
+      "2": 233
+    },
+    "label_distribution_val": {
+      "1": 50,
+      "0": 50,
+      "2": 50
+    },
+    "label_distribution_test": {
+      "1": 50,
+      "0": 50,
+      "2": 50
+    }
+  },
+  "Stock": {
+    "n_total": 1000,
+    "n_train": 700,
+    "n_val": 150,
+    "n_test": 150,
+    "label_distribution_total": {
+      "1": 500,
+      "0": 500
+    },
+    "label_distribution_train": {
+      "1": 350,
+      "0": 350
+    },
+    "label_distribution_val": {
+      "0": 75,
+      "1": 75
+    },
+    "label_distribution_test": {
+      "0": 75,
+      "1": 75
+    }
+  },
+  "Twitter": {
+    "n_total": 1000,
+    "n_train": 700,
+    "n_val": 150,
+    "n_test": 150,
+    "label_distribution_total": {
+      "0": 500,
+      "1": 500
+    },
+    "label_distribution_train": {
+      "1": 350,
+      "0": 350
+    },
+    "label_distribution_val": {
+      "0": 75,
+      "1": 75
+    },
+    "label_distribution_test": {
+      "0": 75,
+      "1": 75
+    }
+  }
+}

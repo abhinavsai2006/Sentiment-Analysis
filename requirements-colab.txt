@@ -1,0 +1,42 @@
+# Colab runtime dependencies for this project
+# Usage:
+#   !pip install -r requirements-colab.txt
+
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+joblib
+psutil
+
+# Deep learning / transformers
+torch
+transformers
+datasets
+accelerate
+safetensors
+peft
+sentencepiece
+bitsandbytes
+
+# Explainability / optimization
+shap
+lime
+optuna
+
+# NLP lexicons / utilities
+emoji
+afinn
+vaderSentiment
+textblob
+tiktoken
+
+# Reporting / export
+reportlab
+python-docx
+pyyaml
+
+# Optional runtime support
+onnxruntime

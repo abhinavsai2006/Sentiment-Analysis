@@ -1,0 +1,351 @@
+\section{Deployment and Reproducibility}
+\label{sec:deployment}
+
+This section details practical deployment considerations and reproducibility requirements for practitioners implementing LGA-Hybrid systems.
+
+\subsection{System Architecture for Production}
+
+\subsubsection{Server-Side Deployment}
+
+Figure~\ref{fig:deployment_architecture} shows a typical deployment. The inference pipeline follows a request-response pattern in which the client request is preprocessed, routed, and returned as a sentiment response.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+    >=Latex,
+    every node/.style={font=\small},
+    iobox/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=2.8cm, minimum height=0.65cm,
+        align=center, draw=black!75, thick, fill=gray!12
+    },
+    splitbox/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=1.25cm, minimum height=0.65cm,
+        align=center, draw=black!75, thick, fill=blue!10
+    },
+    metabox/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=2.8cm, minimum height=0.65cm,
+        align=center, draw=black!75, thick, fill=green!12
+    },
+    flow/.style={->, >=Latex, line width=0.7pt, draw=black!80}
+]
+
+\node[iobox]   (api)      at (0,  0)      {Client request};
+\node[iobox]   (handler)  at (0, -1.1cm)  {Request handler};
+\node[iobox]   (prep)     at (0, -2.2cm)  {Preprocessing};
+\node[iobox]   (router)   at (0, -3.3cm)  {Routing controller};
+
+\node[splitbox](lex)      at (-1.5cm, -4.55cm) {Lexicon path};
+\node[splitbox](trans)    at ( 1.5cm, -4.55cm) {Transformer path};
+
+\node[draw=black!55, dashed, rounded corners, fit=(lex) (trans), inner sep=0.25cm, label=above:{\footnotesize Model services}] (modelbox) {};
+
+\node[metabox] (combine)  at (0, -5.8cm)  {Fusion and calibration};
+\node[iobox]   (response) at (0, -6.9cm)  {Sentiment response};
+
+\draw[flow] (api.south)      -- (handler.north);
+\draw[flow] (handler.south)  -- (prep.north);
+\draw[flow] (prep.south)     -- (router.north);
+
+\draw[flow] (router.south) -- (0,-3.95cm)
+                        -- (-1.5cm,-3.95cm) -- (lex.north);
+\draw[flow] (0,-3.95cm)
+                        -- ( 1.5cm,-3.95cm) -- (trans.north);
+
+\draw[flow] (lex.south)   -- (-1.5cm,-5.2cm)
+                        -- (0,-5.2cm) -- (combine.north);
+\draw[flow] (trans.south) -- ( 1.5cm,-5.2cm)
+                        -- (0,-5.2cm);
+
+\draw[flow] (combine.south) -- (response.north);
+
+\end{tikzpicture}
+\caption{Production deployment architecture for LGA-Hybrid inference.}
+\label{fig:deployment_architecture}
+\end{figure}
+
+\subsubsection{Latency Budgets}
+
+End-to-end latency breakdown:
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Latency Analysis (per request)}
+\label{table:latency_breakdown}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Component} & \textbf{Latency (ms)} & \textbf{Cumulative} \\
+\midrule
+API Request Parsing & 0.5 & 0.5 \\
+Preprocessing & 1.2 & 1.7 \\
+Routing Decision & 0.1 & 1.8 \\
+Lexicon Inference & 0.8 & 2.6 \\
+Transformer Inference & 21.0 & 23.6 \\
+Ensemble Combination & 0.1 & 23.7 \\
+Response Serialization & 0.3 & 24.0 \\
+\midrule
+\textbf{Total} & & \textbf{24.0 ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For batch inference (16 samples), we report:
+\begin{align}
+\text{Sequential per-sample latency} &= 24.0\ \text{ms}, \\
+\text{Batched per-sample latency} &= 2.5\ \text{ms}.
+\end{align}
+
+All latency values in this section use the same benchmark protocol (100 warm-up runs, 1000 timed runs, batch size 1 unless otherwise noted).
+
+\subsection{Resource Requirements}
+
+\subsubsection{Memory}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Memory Requirements}
+\label{table:memory}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c}
+\toprule
+\textbf{Component} & \textbf{Memory (MB)} \\
+\midrule
+Lexicon Features (SentiWordNet + VADER) & 25 \\
+Routing Layer Weights & 0.5 \\
+Transformer Component (RoBERTa, 8-bit weights) & 125 \\
+\midrule
+\textbf{Total Model Weight} & \textbf{150.5} \\
+\midrule
+Runtime Activations (batch size 1) & 50 \\
+\textbf{Total Runtime} & \textbf{200.5} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Comparison:
+\begin{itemize}
+    \item Full RoBERTa-base: 500 MB (model + runtime)
+    \item DistilBERT: 260 MB
+    \item LGA-Hybrid: 200 MB (~60\% of RoBERTa)
+\end{itemize}
+
+\subsubsection{GPU vs CPU Inference}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Inference Speed Comparison}
+\label{table:inference_device}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c}
+\toprule
+\textbf{Device} & \textbf{Latency (ms)} & \textbf{Throughput (s/s)} & \textbf{Cost} \\
+\midrule
+GPU (NVIDIA T4) & 23.6 & 42 & \$0.35/hour \\
+GPU (NVIDIA A100) & 12.4 & 81 & \$2.48/hour \\
+CPU (AWS c5.2xlarge) & 87.2 & 11 & \$0.34/hour \\
+Edge (ARM CPU) & 450 & 2.2 & Device-local \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textbf{Recommendation:} For throughput >10 samples/sec, use GPU. For <5 samples/sec, CPU often cost-effective. For mobile/edge, accept latency tradeoff.
+
+\subsection{Reproducibility}
+
+\subsubsection{Dependencies}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Software Requirements}
+\label{table:dependencies}
+\begin{tabular}{l|c|c}
+\toprule
+\textbf{Component} & \textbf{Package} & \textbf{Version} \\
+\midrule
+Deep Learning & PyTorch & $\geq 2.0.0$ \\
+Transformers & transformers & $\geq 4.30.0$ \\
+ML Algorithms & scikit-learn & $\geq 1.3.0$ \\
+Lexicon & nltk & $\geq 3.8$ \\
+Data Processing & pandas & $\geq 2.0.0$ \\
+Evaluation (sklearn.metrics) & scikit-learn & $\geq 1.3.0$ \\
+\midrule
+GPU Support & CUDA & $\geq 11.8$ \\
+& cuDNN & $\geq 8.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Installation:
+\begin{itemize}
+    \item \texttt{pip install -r requirements.txt}
+    \item \texttt{python -m spacy download en\_core\_web\_sm}
+\end{itemize}
+
+\subsubsection{Hyperparameters}
+
+All hyperparameters reported in Table~\ref{table:hyperparam_selection}:
+
+\begin{table}[!htbp]
+\raggedright
+\small
+\caption{Hyperparameter Settings (Per-Dataset)}
+\label{table:hyperparam_selection}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+\textbf{Parameter} & \textbf{IMDb} & \textbf{Airline} & \textbf{Stock} & \textbf{Twitter} \\
+\midrule
+Learning Rate & $5 \times 10^{-5}$ & $3 \times 10^{-5}$ & $7 \times 10^{-5}$ & $5 \times 10^{-5}$ \\
+Batch Size & 32 & 32 & 32 & 32 \\
+Dropout & 0.3 & 0.2 & 0.3 & 0.3 \\
+Weight Decay & 0.01 & 0.01 & 0.01 & 0.01 \\
+Routing Threshold & 0.50 & 0.55 & 0.45 & 0.40 \\
+Epochs & 3 & 5 & 4 & 3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsubsection{Random Seeds}
+
+For reproducibility, we fix:
+
+\begin{verbatim}
+PYTHON_SEED = 42
+NUMPY_SEED = 42
+TORCH_SEED = 42
+CUDA_SEED = 42
+\end{verbatim}
+
+
+All results reported with these seeds. Results may vary slightly on different hardware (GPU non-determinism) or CUDA versions.
+
+\subsubsection{Benchmark Protocol and Hardware Details}
+
+To ensure consistent reporting we follow a standard benchmark protocol used throughout the paper:
+
+\begin{sloppypar}
+\begin{itemize}
+    \item \textbf{F1-Macro:} Unweighted mean of per-class F1 scores.
+    \item \textbf{Latency:} Single-sample mean inference time (batch size 1), reported as mean $\pm$ standard deviation over 1,000 runs after 100 warm-up runs.
+    \item \textbf{Measurement conditions:} All latency measurements exclude one-time cold-start overheads (model load, JIT) and are performed with deterministic CPU affinity and identical software stacks. For batching experiments we report per-sample latency using the measured batch latency divided by batch size.
+    \item \textbf{Statistical reporting:} Report mean and standard deviation across 3 independent training runs (different seeds) for model quality metrics (F1, accuracy). Report mean $\pm$ std for latency numbers when possible.
+    \item \textbf{Hardware summary:} Device names in tables (NVIDIA T4, NVIDIA A100, AWS c5.2xlarge) indicate representative benchmarking machines.
+    \item \textbf{Environment manifest:} Report CPU model, RAM, GPU memory, OS, CUDA, cuDNN, and PyTorch versions with commit hash when releasing artifacts.
+\end{itemize}
+\end{sloppypar}
+
+\subsection{Training Pipeline}
+
+\subsubsection{Data Preparation}
+
+\begin{algorithm}[H]
+\caption{Data Preparation}
+\begin{algorithmic}[1]
+    \Require{Raw dataset in CSV format}
+    \Ensure{Train, validation, test splits}
+    \State Load dataset
+    \State Apply preprocessing (Section~\ref{sec:methodology})
+    \State Stratified 70-15-15 train-val-test split
+    \State Save splits to disk
+    \State \textbf{return} Train/Val/Test splits
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Training Loop}
+
+\begin{algorithm}[H]
+\caption{Training Procedure}
+\begin{algorithmic}[1]
+    \Require{Training data, hyperparameters}
+    \Ensure{Trained model}
+    \State Initialize lexicon weights via logistic regression
+    \State Initialize transformer from pretrained checkpoint
+    \State Initialize routing layer randomly
+    \For{epoch $= 1$ to max\_epochs}
+        \For{each batch in training data}
+            \State Forward pass: compute predictions
+            \State Backward pass: compute gradients
+            \State Update parameters via AdamW optimizer
+        \EndFor
+        \State Evaluate on validation set
+        \If{validation F1 improved}
+            \State Save checkpoint
+        \EndIf
+        \If{validation F1 not improved for 3 epochs}
+            \State Break (early stopping)
+        \EndIf
+    \EndFor
+    \State \textbf{return} Best checkpoint
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Evaluation Metrics}
+
+We report:
+
+\begin{enumerate}
+    \item \textbf{Accuracy:} Overall classification accuracy
+    \item \textbf{F1-Macro:} Unweighted F1 (handles class imbalance)
+    \item \textbf{Precision \& Recall:} Per-class breakdown
+    \item \textbf{95\% Confidence Intervals:} Via bootstrap with 1000 resamples
+    \item \textbf{Latency:} Mean inference time on test set
+    \item \textbf{Memory:} Peak GPU/CPU utilization
+\end{enumerate}
+
+\subsection{Version Control}
+
+Reproducibility maintained through:
+
+\begin{itemize}
+    \item Git commit hash for exact code version
+    \item requirements.txt with pinned versions
+    \item DVC (Data Version Control) for data/model artifacts
+    \item Training logs saved for inspection
+\end{itemize}
+
+\subsection{Known Limitations}
+
+Reproducibility challenges practitioners may encounter:
+
+\begin{enumerate}
+    \item \textbf{CUDA Non-Determinism:} Even with fixed seeds, transformer inference may vary slightly across CUDA versions/devices. Report means with confidence intervals, not point estimates.
+    
+    \item \textbf{Model Checkpoint Sizes:} RoBERTa checkpoint is 500MB; requires external storage (Hugging Face Model Hub).
+    
+    \item \textbf{Environment Sensitivity:} Code tested on Linux; Windows paths may require adjustment.
+    
+    \item \textbf{GPU Memory Variance:} Latency reported on single GPU; may vary with different hardware.
+\end{enumerate}
+
+\subsection{Comparative Baselines}
+
+For practitioners implementing baselines, we recommend:
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Recommended Baseline Implementations}
+\label{table:baselines_impl}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l|c|l}
+\toprule
+\textbf{Baseline} & \textbf{Library} & \textbf{Configuration} \\
+\midrule
+Logistic Regression & scikit-learn & Default parameters \\
+SVM & scikit-learn & Linear kernel, C=1.0 \\
+Random Forest & scikit-learn & 100 trees, max\_depth=10 \\
+RoBERTa-base & transformers & Pretrained + 3 epochs fine-tuning \\
+DistilBERT & transformers & Pretrained + 3 epochs fine-tuning \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

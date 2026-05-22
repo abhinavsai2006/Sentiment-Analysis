@@ -1,0 +1,42 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presents LGA-Hybrid, a deployment-oriented sentiment system that combines lexicon signals, knowledge-guided attention, and learned routing.
+
+\subsection{Contributions}
+
+The main contribution is practical rather than theoretical. LGA-Hybrid combines lexicon signals, knowledge-guided attention, and learned routing into a system that demonstrates domain-dependent performance trade-offs compared to single-paradigm approaches, with potential operational advantages including reduced memory footprint and interpretability.
+
+The evaluation is deliberately broad: it covers four domains, includes ablations and robustness tests, and reports the system's behavior under latency and memory constraints. The implementation is also reproducible, with scripts and methodology details included so the setup can be checked or extended.
+
+\subsection{Key Findings}
+
+The experiments point to four simple takeaways. Domain characteristics matter enough that a single weighting rule is not ideal everywhere. Adaptive combination improves dataset-specific performance across heterogeneous datasets in this benchmark. Latency, memory, and interpretability need to be treated as first-class objectives rather than secondary metrics. Transformer runs can also be sensitive to environment configuration, which makes fallback-capable designs operationally attractive.
+
+\subsection{Implications for Practitioners}
+
+For deployment teams, the message is straightforward: hybrid designs are worth considering when the target spans multiple domains or has a hard resource budget. For data scientists, it is useful to inspect the domain before choosing a model, because explicit sentiment cues and implicit sentiment cues do not reward the same architecture. For researchers, the benchmark still leaves open problems in aspect-based sentiment, sarcasm, and multilingual settings.
+
+\subsection{Limitations and Future Work}
+
+\subsubsection{Current Limitations}
+
+The current system is limited to English document-level classification, so multilingual and token-level sentiment remain outside its scope. It also remains weak on sarcasm, which is a reminder that surface-level sentiment systems still struggle with pragmatics. More broadly, the paper is engineering-focused rather than methodologically novel, and the lexicon component would require extra work to scale cleanly to many domains.
+
+\subsubsection{Future Directions}
+
+Future work could move in several directions: aspect-based sentiment, multilingual transfer, continual adaptation of the routing layer, and a more formal characterization of when hybrid combinations are actually beneficial. A dedicated sarcasm component would also be a natural extension.
+
+\subsection{Research Impact}
+
+The paper should be useful to practitioners building sentiment systems, to researchers studying domain adaptation, and to students who want an example of how to reason about trade-offs beyond raw accuracy.
+
+The main takeaway is that deployment-focused engineering can still provide practical value even when the methodological novelty is incremental.
+
+\subsection{Final Remarks}
+
+Sentiment analysis is a mature area, but deployment still requires balancing quality, latency, memory, interpretability, and robustness.
+
+LGA-Hybrid is one design point in that broader space. Future work can explore alternative routing mechanisms, multilingual settings, and finer-grained sentiment tasks.
+
+We hope the framework is useful in practice and that future work can build on it to address the remaining open challenges in sentiment analysis and beyond.

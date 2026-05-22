@@ -1,0 +1,80 @@
+{
+  "IMDb": {
+    "DistilBERT": {
+      "f1_mean": 0.8209333333333334,
+      "f1_std": 0.03349691528086331,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy": 0.8222333333333335,
+      "latency_ms": 1.9586666666666668,
+      "status": "OK",
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "Airline": {
+    "DistilBERT": {
+      "f1_mean": 0.7618,
+      "f1_std": 0.07082817236100337,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy": 0.8222333333333335,
+      "latency_ms": 1.2271111111111113,
+      "status": "OK",
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "Stock": {
+    "DistilBERT": {
+      "f1_mean": 1.0,
+      "f1_std": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy": 1.0,
+      "latency_ms": 1.7855555555555556,
+      "status": "OK",
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "Twitter": {
+    "DistilBERT": {
+      "f1_mean": 1.0,
+      "f1_std": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy": 1.0,
+      "latency_ms": 1.3437777777777777,
+      "status": "OK",
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    },
+    "RoBERTa": {
+      "f1_mean": 1.0,
+      "f1_std": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy": 1.0,
+      "latency_ms": 2.3353333333333333,
+      "status": "OK",
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  }
+}

@@ -432,21 +432,47 @@ def generate_full_comparison_table(rule_based_metrics, ml_metrics_dict):
 
     # ML model entries
     for name, m in ml_metrics_dict.items():
-        is_dl = name in ["LSTM", "BERT", "LSTM (BiLSTM+Attention)", "BERT (DistilBERT)"]
+        model_label = m.get("model_name", name)
+        # Determine type (mark known transformers as Transformer)
+        transformers_set = {"DistilBERT", "RoBERTa", "BERT", "BERT (DistilBERT)", "BERT (RoBERTa)", "BERT (BERTweet)"}
+        # Skip DeBERTa entirely (removed from validated models)
+        if "deberta" in model_label.lower():
+            continue
+        # Heuristic: if model_name string contains known HF ids, mark as Transformer
+        is_transformer = any(t.lower() in model_label.lower() for t in ["bert", "roberta", "distilbert", "bertweet"])
+
+        # If model failed, record as Failed and include error message
+        if isinstance(m, dict) and (m.get("status") == "failed" or (m.get("error") and m.get("f1_macro") is None)):
+            rows.append({
+                "Model": model_label,
+                "Type": "Transformer" if is_transformer else "ML",
+                "Accuracy": None,
+                "F1-Macro": None,
+                "Precision(M)": None,
+                "Recall(M)": None,
+                "Train(s)": None,
+                "Interpretable": "✗" if is_transformer else "△",
+                "GPU Required": "✓" if is_transformer else "✗",
+                "Status": "FAILED",
+                "Error": str(m.get("error", m.get("warning", "unknown")))[:200]
+            })
+            continue
+
         rows.append({
-            "Model":        m.get("model_name", name),
-            "Type":         "Deep Learning" if is_dl else "Traditional ML",
+            "Model":        model_label,
+            "Type":         "Transformer" if is_transformer else "Traditional ML",
             "Accuracy":     m.get("accuracy", 0),
             "F1-Macro":     m.get("f1_macro", 0),
             "Precision(M)": m.get("precision_macro", 0),
             "Recall(M)":    m.get("recall_macro", 0),
             "Train(s)":     m.get("train_time_sec", 0),
-            "Interpretable": "✗" if is_dl else "△",
-            "GPU Required":  "✓" if is_dl else "✗",
+            "Interpretable": "✗" if is_transformer else "△",
+            "GPU Required":  "✓" if is_transformer else "✗",
+            "Status": "OK",
         })
 
     df = pd.DataFrame(rows)
-    df = df.sort_values("F1-Macro", ascending=False).reset_index(drop=True)
+    df = df.sort_values("F1-Macro", ascending=False, na_position="last").reset_index(drop=True)
     return df
 
 

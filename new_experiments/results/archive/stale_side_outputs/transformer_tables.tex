@@ -1,0 +1,75 @@
+% IMDb
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Transformer Results - IMDb}
+\label{tab:transformers_imdb}
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & F1-Macro & Precision & Recall & Train (s) \\
+\midrule
+Transformer (distilbert-base-uncased) & 0.5000 & 0.4667 & 0.7143 & 0.6000 & 13.05 \\
+Transformer (roberta-base) & 0.3750 & 0.2727 & 0.1875 & 0.5000 & 222.74 \\
+Transformer (microsoft/deberta-v3-base) & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.00 \\
+Transformer (vinai/bertweet-base) & 0.5000 & 0.4667 & 0.7143 & 0.6000 & 17.08 \\
+Bert & 0.5000 & 0.3333 & 0.2857 & 0.4000 & 7.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Airline
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Transformer Results - Airline}
+\label{tab:transformers_airline}
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & F1-Macro & Precision & Recall & Train (s) \\
+\midrule
+Transformer (distilbert-base-uncased) & 0.6250 & 0.2564 & 0.2083 & 0.3333 & 17.22 \\
+Transformer (roberta-base) & 0.6250 & 0.2564 & 0.2083 & 0.3333 & 75.89 \\
+Transformer (microsoft/deberta-v3-base) & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.00 \\
+Transformer (vinai/bertweet-base) & 0.6250 & 0.4444 & 0.4167 & 0.5333 & 10.56 \\
+Bert & 0.1250 & 0.0741 & 0.0417 & 0.3333 & 7.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Stock
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Transformer Results - Stock}
+\label{tab:transformers_stock}
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & F1-Macro & Precision & Recall & Train (s) \\
+\midrule
+Transformer (distilbert-base-uncased) & 0.5000 & 0.5000 & 0.5000 & 0.5000 & 7.26 \\
+Transformer (roberta-base) & 0.5000 & 0.3333 & 0.2500 & 0.5000 & 37.33 \\
+Transformer (microsoft/deberta-v3-base) & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.00 \\
+Transformer (vinai/bertweet-base) & 0.5000 & 0.4667 & 0.5000 & 0.5000 & 8.87 \\
+Bert & 0.8750 & 0.8730 & 0.9000 & 0.8750 & 7.63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Twitter
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Transformer Results - Twitter}
+\label{tab:transformers_twitter}
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & F1-Macro & Precision & Recall & Train (s) \\
+\midrule
+Transformer (distilbert-base-uncased) & 0.5000 & 0.3333 & 0.2500 & 0.5000 & 16.64 \\
+Transformer (roberta-base) & 0.5000 & 0.3333 & 0.2500 & 0.5000 & 21.03 \\
+Transformer (microsoft/deberta-v3-base) & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.00 \\
+Transformer (vinai/bertweet-base) & 0.5000 & 0.3333 & 0.2500 & 0.5000 & 11.60 \\
+Bert & 0.5000 & 0.4667 & 0.5000 & 0.5000 & 7.60 \\
+\bottomrule
+\end{tabular}
+\end{table}

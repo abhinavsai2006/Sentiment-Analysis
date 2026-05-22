@@ -1,0 +1,11 @@
+Hardware Specifications
+======================
+GPU: NVIDIA GeForce RTX 3050 Laptop GPU
+VRAM: 4.0 GB
+CUDA: 12.1
+PyTorch: 2.5.1
+max_length: 128
+batch_size: 4 for transformers / 8 for classical models
+fp16: enabled for transformer runs
+gradient_checkpointing: enabled for transformer runs
+Notes: 4GB constrained deployment-oriented benchmarking only.

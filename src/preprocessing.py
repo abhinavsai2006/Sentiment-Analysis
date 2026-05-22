@@ -98,6 +98,47 @@ def expand_contractions(text):
     return text
 
 
+# Social-media and short-form normalization used before tokenization.
+# The replacements are intentionally conservative: only whole-token aliases are
+# expanded, so ordinary words are not rewritten accidentally.
+SLANG_NORMALIZATION = {
+    "u": "you",
+    "ur": "your",
+    "r": "are",
+    "pls": "please",
+    "plz": "please",
+    "thx": "thanks",
+    "thanx": "thanks",
+    "ty": "thanks",
+    "gr8": "great",
+    "gud": "good",
+    "luv": "love",
+    "l8": "late",
+    "l8r": "later",
+    "b4": "before",
+    "bc": "because",
+    "bcz": "because",
+    "cuz": "because",
+    "coz": "because",
+    "w/": "with",
+    "w/o": "without",
+    "imo": "in my opinion",
+    "imho": "in my opinion",
+    "idk": "i do not know",
+    "smh": "shaking my head",
+    "wtf": "what the fuck",
+    "omg": "oh my god",
+}
+
+
+def normalize_slang(text):
+    """Expand common social-media shorthand with whole-token matching."""
+    for slang, expansion in sorted(SLANG_NORMALIZATION.items(), key=lambda x: -len(x[0])):
+        pattern = re.compile(r"(?<!\w)" + re.escape(slang) + r"(?!\w)", re.IGNORECASE)
+        text = pattern.sub(expansion, text)
+    return text
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # 2. EMOJI EXTRACTION
 # ──────────────────────────────────────────────────────────────────────────────
@@ -338,8 +379,9 @@ def preprocess(text):
 
     original = text
 
-    # Step 1: Expand contractions
+    # Step 1: Expand contractions and social-media shorthand
     text = expand_contractions(text)
+    text = normalize_slang(text)
 
     # Step 2: Extract emojis (before removing special chars)
     emojis_found, emoji_scores, text = extract_emojis(text)

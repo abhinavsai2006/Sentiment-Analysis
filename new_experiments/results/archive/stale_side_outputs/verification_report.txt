@@ -1,0 +1,13 @@
+Final Verification Report
+========================
+
+Zero-width bootstrap intervals: 11 entries
+
+Canonical artifact alignment:
+- final_results.json and low_resource_summary.csv are aligned
+- final_results.json and paper_tables.tex are aligned
+- failed_models is empty in the repaired canonical file
+
+Unverifiable items:
+- Independent recomputation from raw y_true/y_pred is not possible without prediction-level exports
+- Stale side artifacts were archived, not deleted, to preserve history
